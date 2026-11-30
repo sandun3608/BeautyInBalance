@@ -130,7 +130,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=Great+Vibes&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=463483" />
+  <link rel="stylesheet" href="styles.css?v=463495" />
+  <script src="config.js?v=21"></script>
   <style>
     /* Absolute Force Override for Mobile Header Cleanup */
     @media (max-width: 900px) {
@@ -494,7 +495,7 @@
               <li><a href="shop.html?filter=sunscreen">Sunscreen</a></li>
             </ul>
           </li>
-          <li><a href="offers.html" style="color: #E75328; font-weight: 700;">⚡ Offers</a></li>
+          <li class="nav-offer-item"><a href="offers.html" style="color: #E75328; font-weight: 700;">⚡ Offers</a></li>
           <li><a href="contact.html">Contact</a></li>
           <li class="has-drop">
             <a href="policies.html">Policies <svg class="chevron-icon" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" fill="none"/></svg></a>
@@ -609,7 +610,7 @@
         <ul class="m-sidebar-list" id="m-tab-menu">
             <li><a href="index.html" class="blue-text">HOME</a></li>
             <li><a href="shop.html" class="blue-text">SHOP</a></li>
-            <li><a href="offers.html" style="color: #E75328; font-weight: 700;">⚡ OFFERS</a></li>
+            <li class="nav-offer-item"><a href="offers.html" style="color: #E75328; font-weight: 700;">⚡ OFFERS</a></li>
             <li><a href="contact.html">CONTACT US</a></li>
             
             <li><a href="account.html">ORDER STATUS</a></li>
@@ -646,24 +647,7 @@
     <!-- ===== MOBILE TOP PROMO SLIDER (NEW) ===== -->
     <!-- ===== SECTION 0: HERO (ENTRY PAGE) ===== -->
     <section class="hero-section" id="hero-slider">
-      <div class="hero-slides" id="hero-slides-container">
-                <div class="hero-slide active">
-          <div class="hero-bg desktop-only"><img src="https://i.postimg.cc/Wbw6Prqc/Chat-GPT-Image-Jun-6-2026-11-52-15-PM.png" alt="Slide 1"></div>
-          <div class="hero-bg mobile-only"><img src="https://i.postimg.cc/63ZnbGxT/Chat-GPT-Image-Jun-6-2026-10-27-41-PM.png" alt="Slide 1"></div>
-        </div>
-        <div class="hero-slide">
-          <div class="hero-bg desktop-only"><img src="https://i.postimg.cc/mDXGkMdj/Chat-GPT-Image-Jun-7-2026-04-49-10-AM.png" alt="Slide 2"></div>
-          <div class="hero-bg mobile-only"><img src="https://i.postimg.cc/htLWxNyG/9243dce5a01e19937ae9b8cbdb09680d.jpg" alt="Slide 2"></div>
-        </div>
-        <div class="hero-slide">
-          <div class="hero-bg desktop-only"><img src="https://i.postimg.cc/63Kpw7GS/Untitled-design-(22).png" alt="Slide 3"></div>
-          <div class="hero-bg mobile-only"><img src="https://i.postimg.cc/5Nr9yKCF/Chat-GPT-Image-Jun-6-2026-10-45-31-PM.png" alt="Slide 3"></div>
-        </div>
-        <div class="hero-slide">
-          <div class="hero-bg desktop-only"><img src="https://i.postimg.cc/jjw7CJ2C/Chat-GPT-Image-Jun-6-2026-08-05-02-PM.png" alt="Slide 4"></div>
-          <div class="hero-bg mobile-only"><img src="https://i.postimg.cc/bwMGXNTn/Chat-GPT-Image-Jun-6-2026-10-11-07-PM.png" alt="Slide 4"></div>
-        </div>
-      </div>
+      <div class="hero-slides" id="hero-slides-container"></div>
 
         <!-- Slider Navigation Arrows -->
         <button class="hero-arr prev" id="hero-prev" aria-label="Previous">
@@ -1726,7 +1710,7 @@
         <ul>
           <li><a href="index.html">Home</a></li>
           <li><a href="shop.html">Shop All Collection</a></li>
-          <li><a href="offers.html">Special Offers ⚡</a></li>
+          <li class="nav-offer-item"><a href="offers.html">Special Offers ⚡</a></li>
           <li><a href="account.html">Track Order Status</a></li>
           <li><a href="cart.html">Shopping Bag</a></li>
           <li><a href="login.html">Customer Account</a></li>
@@ -1760,8 +1744,8 @@
 
 
 
-  <script src="config.js?v=20"></script>
-  <script src="products.js?v=532"></script>
+
+  <script src="products.js?v=533"></script>
   <script>
     const $ = id => document.getElementById(id);
     const overlay = $('overlay');
@@ -1984,9 +1968,139 @@
       }
     }
 
-    /* ── HERO SLIDER (Dynamic from DB) ── */
+    /* ── HERO SLIDER (Dynamic from DB + Zero Old-Slide Flash Cache) ── */
     let heroIdx = 0;
     let heroSliderInterval = null;
+    let currentRenderedSlidesSig = '';
+
+    const FALLBACK_HERO_SLIDES = [
+      {
+        desktopImage: 'https://i.postimg.cc/Wbw6Prqc/Chat-GPT-Image-Jun-6-2026-11-52-15-PM.png',
+        mobileImage: 'https://i.postimg.cc/63ZnbGxT/Chat-GPT-Image-Jun-6-2026-10-27-41-PM.png',
+        title: ''
+      },
+      {
+        desktopImage: 'https://i.postimg.cc/mDXGkMdj/Chat-GPT-Image-Jun-7-2026-04-49-10-AM.png',
+        mobileImage: 'https://i.postimg.cc/htLWxNyG/9243dce5a01e19937ae9b8cbdb09680d.jpg',
+        title: ''
+      },
+      {
+        desktopImage: 'https://i.postimg.cc/63Kpw7GS/Untitled-design-(22).png',
+        mobileImage: 'https://i.postimg.cc/5Nr9yKCF/Chat-GPT-Image-Jun-6-2026-10-45-31-PM.png',
+        title: ''
+      },
+      {
+        desktopImage: 'https://i.postimg.cc/jjw7CJ2C/Chat-GPT-Image-Jun-6-2026-08-05-02-PM.png',
+        mobileImage: 'https://i.postimg.cc/bwMGXNTn/Chat-GPT-Image-Jun-6-2026-10-11-07-PM.png',
+        title: ''
+      }
+    ];
+
+    function openHeroCacheDb() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('No IDB'));
+        const req = indexedDB.open('bib_media_cache_db', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('settings')) {
+            db.createObjectStore('settings');
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getCachedHeroSlides() {
+      try {
+        const s = localStorage.getItem('bib_hero_slides');
+        if (s) {
+          const parsed = JSON.parse(s);
+          if (Array.isArray(parsed) && parsed.length > 0) return Promise.resolve(parsed);
+        }
+      } catch (e) {}
+      return openHeroCacheDb().then(db => new Promise((resolve) => {
+        const tx = db.transaction('settings', 'readonly');
+        const req = tx.objectStore('settings').get('hero_slides');
+        req.onsuccess = () => resolve(Array.isArray(req.result) && req.result.length > 0 ? req.result : null);
+        req.onerror = () => resolve(null);
+      })).catch(() => null);
+    }
+
+    function setCachedHeroSlides(slides) {
+      try { localStorage.setItem('bib_hero_slides', JSON.stringify(slides)); } catch (e) {}
+      openHeroCacheDb().then(db => {
+        const tx = db.transaction('settings', 'readwrite');
+        tx.objectStore('settings').put(slides, 'hero_slides');
+      }).catch(() => {});
+    }
+
+    function computeSlidesSig(slides) {
+      if (!Array.isArray(slides)) return '';
+      return slides.map(s => [
+        s._id || '',
+        (s.desktopImage || '').slice(0, 120),
+        (s.desktopImage || '').length,
+        (s.mobileImage || '').slice(0, 120),
+        (s.mobileImage || '').length,
+        s.title || '',
+        s.subtitle || '',
+        s.description || '',
+        s.buttonText || '',
+        s.buttonLink || '',
+        (s.pills || []).join('|')
+      ].join('~')).join(';;');
+    }
+
+    function renderHeroSlidesList(slides) {
+      const container = document.getElementById('hero-slides-container');
+      if (!container || !Array.isArray(slides) || !slides.length) return;
+
+      const sig = computeSlidesSig(slides);
+      if (sig && sig === currentRenderedSlidesSig && container.children.length > 0) {
+        return;
+      }
+      currentRenderedSlidesSig = sig;
+      container.innerHTML = '';
+
+      slides.forEach((s, i) => {
+        const div = document.createElement('div');
+        div.className = 'hero-slide' + (i === 0 ? ' active' : '');
+
+        const desktopImg = s.desktopImage || '';
+        const mobileImg = s.mobileImage || desktopImg;
+        const pillsHTML = s.pills && s.pills.length
+          ? '<div class="hero-pills">' + s.pills.map(p => '<span class="pill">' + p + '</span>').join('') + '</div>'
+          : '';
+        const titleHTML = s.title ? (s.subtitle ? s.title + '<br />' + s.subtitle : s.title) : '';
+
+        const hasTitle = s.title && s.title.trim();
+        const hasDesc = s.description && s.description.trim();
+        const hasBtn = s.buttonText && s.buttonText.trim();
+        const hasPills = s.pills && s.pills.length > 0;
+        const hasContent = hasTitle || hasDesc || hasBtn || hasPills;
+
+        let contentHTML = '';
+        if (hasContent) {
+          contentHTML = `<div class="hero-content">
+            ${pillsHTML}
+            ${hasTitle ? '<h1 class="hero-title">' + titleHTML + '</h1>' : ''}
+            ${hasDesc ? '<p class="hero-desc">' + s.description + '</p>' : ''}
+            ${hasBtn ? '<a href="' + (s.buttonLink || 'shop.html') + '" class="btn-dark btn-hero">' + s.buttonText + '</a>' : ''}
+          </div>`;
+        }
+
+        div.innerHTML = `
+          <div class="hero-bg desktop-only"><img src="${desktopImg}" alt="${s.title || 'Slide'}"></div>
+          <div class="hero-bg mobile-only"><img src="${mobileImg}" alt="${s.title || 'Slide'}"></div>
+          ${contentHTML}
+        `;
+        container.appendChild(div);
+      });
+
+      heroIdx = 0;
+      initHeroSlider();
+    }
 
     function initHeroSlider() {
       const heroSlides = document.querySelectorAll('.hero-slide');
@@ -2052,73 +2166,38 @@
       resetHeroAutoplay();
     }
 
-    // Load slides from database
+    // Load slides from cache immediately (zero old-slide flash), then sync with database
     async function loadHeroSlidesFromDB() {
-      const container = document.getElementById('hero-slides-container');
+      let hasRendered = false;
+
+      // 1. Instant render from cached DB slides if available
+      const cached = await getCachedHeroSlides();
+      if (cached && cached.length > 0) {
+        renderHeroSlidesList(cached);
+        hasRendered = true;
+      }
+
+      // 2. Fetch fresh active slides from database
       try {
-        const apiUrl = (window.BASE_URL || '') + '/slides';
+        const apiUrl = (window.BASE_URL || '') + '/slides?cb=' + Date.now();
         const res = await fetch(apiUrl);
         if (!res.ok) throw new Error('API error');
         const slides = await res.json();
         
-        if (slides && slides.length > 0) {
-          if (!container) return;
-          
-          // Remove fallback slides
-          container.innerHTML = ''; // Clear hardcoded slides so uploaded DB slides display immediately
-          
-          // Build dynamic slides
-          const isMobile = window.innerWidth <= 900;
-          slides.forEach((s, i) => {
-            const div = document.createElement('div');
-            div.className = 'hero-slide' + (i === 0 ? ' active' : '');
-            
-            const desktopImg = s.desktopImage || '';
-            const mobileImg = s.mobileImage || desktopImg;
-            const pillsHTML = s.pills && s.pills.length 
-              ? '<div class="hero-pills">' + s.pills.map(p => '<span class="pill">' + p + '</span>').join('') + '</div>' 
-              : '';
-            const titleHTML = s.title ? (s.subtitle ? s.title + '<br />' + s.subtitle : s.title) : '';
-            
-            // Only show text overlay if at least one text field has content
-            const hasTitle = s.title && s.title.trim();
-            const hasDesc = s.description && s.description.trim();
-            const hasBtn = s.buttonText && s.buttonText.trim();
-            const hasPills = s.pills && s.pills.length > 0;
-            const hasContent = hasTitle || hasDesc || hasBtn || hasPills;
-
-            let contentHTML = '';
-            if (hasContent) {
-              contentHTML = `<div class="hero-content">
-                ${pillsHTML}
-                ${hasTitle ? '<h1 class="hero-title">' + titleHTML + '</h1>' : ''}
-                ${hasDesc ? '<p class="hero-desc">' + s.description + '</p>' : ''}
-                ${hasBtn ? '<a href="' + (s.buttonLink || 'shop.html') + '" class="btn-dark btn-hero">' + s.buttonText + '</a>' : ''}
-              </div>`;
-            }
-
-            div.innerHTML = `
-              <div class="hero-bg desktop-only"><img src="${desktopImg}" alt="${s.title || 'Slide'}"></div>
-              <div class="hero-bg mobile-only"><img src="${mobileImg}" alt="${s.title || 'Slide'}"></div>
-              ${contentHTML}
-            `;
-            container.appendChild(div);
-          });
-          
-          // Re-init slider with new slides
-          heroIdx = 0;
-          initHeroSlider();
-        } else {
-          // No DB slides — keep fallbacks, init slider normally
-          initHeroSlider();
+        if (Array.isArray(slides) && slides.length > 0) {
+          setCachedHeroSlides(slides);
+          renderHeroSlidesList(slides);
+        } else if (!hasRendered) {
+          renderHeroSlidesList(FALLBACK_HERO_SLIDES);
         }
       } catch (err) {
-        console.log('Using fallback slides (DB unavailable):', err.message);
-        initHeroSlider();
+        console.log('Using cached or fallback slides (DB unavailable):', err.message);
+        if (!hasRendered) {
+          renderHeroSlidesList(FALLBACK_HERO_SLIDES);
+        }
       }
     }
 
-    initHeroSlider();
     loadHeroSlidesFromDB();
 
 
@@ -2370,8 +2449,10 @@
         const diff = end - now;
 
         if (isNaN(end) || diff <= 0) {
-          if (countdownInterval) clearInterval(countdownInterval);
+          if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
           if (flashModal) flashModal.classList.remove('active');
+          try { localStorage.removeItem('bib_active_sale'); } catch (e) {}
+          if (typeof window.syncBibOffersVisibility === 'function') window.syncBibOffersVisibility(null);
           const widget = document.getElementById('sticky-timer-widget');
           if (widget) {
             widget.classList.remove('active');
@@ -2425,10 +2506,10 @@
       }
 
       function applySaleToUI(sale, showPopupIfAllowed) {
-        if (!sale || sale.enabled === false) return false;
-        const now = new Date();
-        const end = new Date(sale.endDate);
-        if (isNaN(end.getTime()) || now > end) return false;
+        const isSaleValid = (typeof window.isBibFlashSaleActive === 'function')
+          ? window.isBibFlashSaleActive(sale)
+          : Boolean(sale && sale.enabled !== false && sale.endDate && !isNaN(new Date(sale.endDate).getTime()) && Date.now() <= new Date(sale.endDate).getTime() && Array.isArray(sale.productIds) && sale.productIds.length > 0);
+        if (!isSaleValid) return false;
 
         if (sale.title) {
           const fsTitle = document.getElementById('fs-modal-title');
@@ -2555,32 +2636,25 @@
       }
 
       // 1. Instant 0ms render from cached sale if available
-      try {
-        const cachedSaleStr = localStorage.getItem('bib_active_sale');
-        if (cachedSaleStr) {
-          const cachedSale = JSON.parse(cachedSaleStr);
-          applySaleToUI(cachedSale, false);
-        }
-      } catch (e) {}
+      const initialCachedSale = (typeof window.getBibCachedFlashSale === 'function') ? window.getBibCachedFlashSale() : null;
+      if (initialCachedSale) {
+        applySaleToUI(initialCachedSale, false);
+      }
 
-      // 2. Check Flash Sale status from backend API
+      // 2. Check Flash Sale status from backend API via centralized helper
       try {
-        const apiBase = (typeof window !== 'undefined' && window.BASE_URL) || (typeof BASE_URL !== 'undefined' ? BASE_URL : (window.location.hostname === 'localhost' ? 'http://localhost:5000/api' : 'https://beautyinbalance.onrender.com/api'));
-        const res = await fetch(`${apiBase}/settings/flash_sale?t=${Date.now()}`);
-        if (res.ok) {
-          const data = await res.json();
-          const sale = data.value;
-          if (applySaleToUI(sale, true)) {
-            try { localStorage.setItem('bib_active_sale', JSON.stringify(sale)); } catch (e) {}
-            return; // Stop here so newsletter modal is suppressed
-          } else {
-            try { localStorage.removeItem('bib_active_sale'); } catch (e) {}
-            if (countdownInterval) clearInterval(countdownInterval);
-            const widget = document.getElementById('sticky-timer-widget');
-            if (widget) {
-              widget.classList.remove('active');
-              widget.style.display = 'none';
-            }
+        const res = (typeof window.fetchBibFlashSale === 'function')
+          ? await window.fetchBibFlashSale(false)
+          : { ok: false, active: false, sale: null };
+        if (res && res.active && applySaleToUI(res.sale, true)) {
+          return; // Stop here so newsletter modal is suppressed
+        } else {
+          if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+          if (flashModal) flashModal.classList.remove('active');
+          const widget = document.getElementById('sticky-timer-widget');
+          if (widget) {
+            widget.classList.remove('active');
+            widget.style.display = 'none';
           }
         }
       } catch (err) {
@@ -3235,7 +3309,12 @@
         if (accentTitleEl && data.titleAccent !== undefined) accentTitleEl.textContent = data.titleAccent;
         if (descEl && data.description) descEl.textContent = data.description;
         if (ctaText && data.ctaText) ctaText.textContent = data.ctaText;
-        if (ctaBtn && data.ctaLink) ctaBtn.href = data.ctaLink;
+        if (ctaBtn && data.ctaLink) {
+          ctaBtn.dataset.origHref = data.ctaLink;
+          const hasOffer = (typeof window.isBibFlashSaleActive === 'function') && window.isBibFlashSaleActive(window.activeFlashSale || (typeof window.getBibCachedFlashSale === 'function' ? window.getBibCachedFlashSale() : null));
+          const pointsToOffers = /(?:^|\/)offers(?:\.html)?(?:[?#]|$)/i.test(String(data.ctaLink).trim());
+          ctaBtn.href = (!hasOffer && pointsToOffers) ? 'shop.html' : data.ctaLink;
+        }
 
         const allProds = getCatalogProducts();
         if (!allProds.length) return;

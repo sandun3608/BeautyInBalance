@@ -6372,15 +6372,49 @@
                 let slideDesktopBase64 = '';
                 let slideMobileBase64 = '';
 
+                function syncHeroSlidesFrontendCache(allSlides) {
+                    const activeSlides = Array.isArray(allSlides)
+                        ? allSlides.filter(s => s && s.isActive !== false)
+                        : [];
+                    try {
+                        if (activeSlides.length > 0) {
+                            localStorage.setItem('bib_hero_slides', JSON.stringify(activeSlides));
+                        } else {
+                            localStorage.removeItem('bib_hero_slides');
+                        }
+                    } catch (e) {}
+                    try {
+                        if ('indexedDB' in window) {
+                            const req = indexedDB.open('bib_media_cache_db', 1);
+                            req.onupgradeneeded = (e) => {
+                                const db = e.target.result;
+                                if (!db.objectStoreNames.contains('settings')) {
+                                    db.createObjectStore('settings');
+                                }
+                            };
+                            req.onsuccess = (e) => {
+                                const db = e.target.result;
+                                const tx = db.transaction('settings', 'readwrite');
+                                if (activeSlides.length > 0) {
+                                    tx.objectStore('settings').put(activeSlides, 'hero_slides');
+                                } else {
+                                    tx.objectStore('settings').delete('hero_slides');
+                                }
+                            };
+                        }
+                    } catch (e) {}
+                }
+
                 // Fetch all slides for admin
                 window.fetchAdminSlides = async function() {
                     try {
                         const token = localStorage.getItem('userToken') || localStorage.getItem('token') || localStorage.getItem('adminToken');
-                        const res = await fetch((window.BASE_URL || '') + '/slides/all', {
+                        const res = await fetch((window.BASE_URL || '') + '/slides/all?cb=' + Date.now(), {
                             headers: { 'Authorization': 'Bearer ' + token }
                         });
                         if (!res.ok) throw new Error('Failed to fetch slides');
                         adminSlides = await res.json();
+                        syncHeroSlidesFrontendCache(adminSlides);
                         renderAdminSliderPreview();
                         renderAdminSlidesGrid();
                     } catch (err) {

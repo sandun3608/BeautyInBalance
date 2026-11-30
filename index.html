@@ -647,24 +647,7 @@
     <!-- ===== MOBILE TOP PROMO SLIDER (NEW) ===== -->
     <!-- ===== SECTION 0: HERO (ENTRY PAGE) ===== -->
     <section class="hero-section" id="hero-slider">
-      <div class="hero-slides" id="hero-slides-container">
-                <div class="hero-slide active">
-          <div class="hero-bg desktop-only"><img src="https://i.postimg.cc/Wbw6Prqc/Chat-GPT-Image-Jun-6-2026-11-52-15-PM.png" alt="Slide 1"></div>
-          <div class="hero-bg mobile-only"><img src="https://i.postimg.cc/63ZnbGxT/Chat-GPT-Image-Jun-6-2026-10-27-41-PM.png" alt="Slide 1"></div>
-        </div>
-        <div class="hero-slide">
-          <div class="hero-bg desktop-only"><img src="https://i.postimg.cc/mDXGkMdj/Chat-GPT-Image-Jun-7-2026-04-49-10-AM.png" alt="Slide 2"></div>
-          <div class="hero-bg mobile-only"><img src="https://i.postimg.cc/htLWxNyG/9243dce5a01e19937ae9b8cbdb09680d.jpg" alt="Slide 2"></div>
-        </div>
-        <div class="hero-slide">
-          <div class="hero-bg desktop-only"><img src="https://i.postimg.cc/63Kpw7GS/Untitled-design-(22).png" alt="Slide 3"></div>
-          <div class="hero-bg mobile-only"><img src="https://i.postimg.cc/5Nr9yKCF/Chat-GPT-Image-Jun-6-2026-10-45-31-PM.png" alt="Slide 3"></div>
-        </div>
-        <div class="hero-slide">
-          <div class="hero-bg desktop-only"><img src="https://i.postimg.cc/jjw7CJ2C/Chat-GPT-Image-Jun-6-2026-08-05-02-PM.png" alt="Slide 4"></div>
-          <div class="hero-bg mobile-only"><img src="https://i.postimg.cc/bwMGXNTn/Chat-GPT-Image-Jun-6-2026-10-11-07-PM.png" alt="Slide 4"></div>
-        </div>
-      </div>
+      <div class="hero-slides" id="hero-slides-container"></div>
 
         <!-- Slider Navigation Arrows -->
         <button class="hero-arr prev" id="hero-prev" aria-label="Previous">
@@ -1985,9 +1968,139 @@
       }
     }
 
-    /* ── HERO SLIDER (Dynamic from DB) ── */
+    /* ── HERO SLIDER (Dynamic from DB + Zero Old-Slide Flash Cache) ── */
     let heroIdx = 0;
     let heroSliderInterval = null;
+    let currentRenderedSlidesSig = '';
+
+    const FALLBACK_HERO_SLIDES = [
+      {
+        desktopImage: 'https://i.postimg.cc/Wbw6Prqc/Chat-GPT-Image-Jun-6-2026-11-52-15-PM.png',
+        mobileImage: 'https://i.postimg.cc/63ZnbGxT/Chat-GPT-Image-Jun-6-2026-10-27-41-PM.png',
+        title: ''
+      },
+      {
+        desktopImage: 'https://i.postimg.cc/mDXGkMdj/Chat-GPT-Image-Jun-7-2026-04-49-10-AM.png',
+        mobileImage: 'https://i.postimg.cc/htLWxNyG/9243dce5a01e19937ae9b8cbdb09680d.jpg',
+        title: ''
+      },
+      {
+        desktopImage: 'https://i.postimg.cc/63Kpw7GS/Untitled-design-(22).png',
+        mobileImage: 'https://i.postimg.cc/5Nr9yKCF/Chat-GPT-Image-Jun-6-2026-10-45-31-PM.png',
+        title: ''
+      },
+      {
+        desktopImage: 'https://i.postimg.cc/jjw7CJ2C/Chat-GPT-Image-Jun-6-2026-08-05-02-PM.png',
+        mobileImage: 'https://i.postimg.cc/bwMGXNTn/Chat-GPT-Image-Jun-6-2026-10-11-07-PM.png',
+        title: ''
+      }
+    ];
+
+    function openHeroCacheDb() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('No IDB'));
+        const req = indexedDB.open('bib_media_cache_db', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('settings')) {
+            db.createObjectStore('settings');
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getCachedHeroSlides() {
+      try {
+        const s = localStorage.getItem('bib_hero_slides');
+        if (s) {
+          const parsed = JSON.parse(s);
+          if (Array.isArray(parsed) && parsed.length > 0) return Promise.resolve(parsed);
+        }
+      } catch (e) {}
+      return openHeroCacheDb().then(db => new Promise((resolve) => {
+        const tx = db.transaction('settings', 'readonly');
+        const req = tx.objectStore('settings').get('hero_slides');
+        req.onsuccess = () => resolve(Array.isArray(req.result) && req.result.length > 0 ? req.result : null);
+        req.onerror = () => resolve(null);
+      })).catch(() => null);
+    }
+
+    function setCachedHeroSlides(slides) {
+      try { localStorage.setItem('bib_hero_slides', JSON.stringify(slides)); } catch (e) {}
+      openHeroCacheDb().then(db => {
+        const tx = db.transaction('settings', 'readwrite');
+        tx.objectStore('settings').put(slides, 'hero_slides');
+      }).catch(() => {});
+    }
+
+    function computeSlidesSig(slides) {
+      if (!Array.isArray(slides)) return '';
+      return slides.map(s => [
+        s._id || '',
+        (s.desktopImage || '').slice(0, 120),
+        (s.desktopImage || '').length,
+        (s.mobileImage || '').slice(0, 120),
+        (s.mobileImage || '').length,
+        s.title || '',
+        s.subtitle || '',
+        s.description || '',
+        s.buttonText || '',
+        s.buttonLink || '',
+        (s.pills || []).join('|')
+      ].join('~')).join(';;');
+    }
+
+    function renderHeroSlidesList(slides) {
+      const container = document.getElementById('hero-slides-container');
+      if (!container || !Array.isArray(slides) || !slides.length) return;
+
+      const sig = computeSlidesSig(slides);
+      if (sig && sig === currentRenderedSlidesSig && container.children.length > 0) {
+        return;
+      }
+      currentRenderedSlidesSig = sig;
+      container.innerHTML = '';
+
+      slides.forEach((s, i) => {
+        const div = document.createElement('div');
+        div.className = 'hero-slide' + (i === 0 ? ' active' : '');
+
+        const desktopImg = s.desktopImage || '';
+        const mobileImg = s.mobileImage || desktopImg;
+        const pillsHTML = s.pills && s.pills.length
+          ? '<div class="hero-pills">' + s.pills.map(p => '<span class="pill">' + p + '</span>').join('') + '</div>'
+          : '';
+        const titleHTML = s.title ? (s.subtitle ? s.title + '<br />' + s.subtitle : s.title) : '';
+
+        const hasTitle = s.title && s.title.trim();
+        const hasDesc = s.description && s.description.trim();
+        const hasBtn = s.buttonText && s.buttonText.trim();
+        const hasPills = s.pills && s.pills.length > 0;
+        const hasContent = hasTitle || hasDesc || hasBtn || hasPills;
+
+        let contentHTML = '';
+        if (hasContent) {
+          contentHTML = `<div class="hero-content">
+            ${pillsHTML}
+            ${hasTitle ? '<h1 class="hero-title">' + titleHTML + '</h1>' : ''}
+            ${hasDesc ? '<p class="hero-desc">' + s.description + '</p>' : ''}
+            ${hasBtn ? '<a href="' + (s.buttonLink || 'shop.html') + '" class="btn-dark btn-hero">' + s.buttonText + '</a>' : ''}
+          </div>`;
+        }
+
+        div.innerHTML = `
+          <div class="hero-bg desktop-only"><img src="${desktopImg}" alt="${s.title || 'Slide'}"></div>
+          <div class="hero-bg mobile-only"><img src="${mobileImg}" alt="${s.title || 'Slide'}"></div>
+          ${contentHTML}
+        `;
+        container.appendChild(div);
+      });
+
+      heroIdx = 0;
+      initHeroSlider();
+    }
 
     function initHeroSlider() {
       const heroSlides = document.querySelectorAll('.hero-slide');
@@ -2053,73 +2166,38 @@
       resetHeroAutoplay();
     }
 
-    // Load slides from database
+    // Load slides from cache immediately (zero old-slide flash), then sync with database
     async function loadHeroSlidesFromDB() {
-      const container = document.getElementById('hero-slides-container');
+      let hasRendered = false;
+
+      // 1. Instant render from cached DB slides if available
+      const cached = await getCachedHeroSlides();
+      if (cached && cached.length > 0) {
+        renderHeroSlidesList(cached);
+        hasRendered = true;
+      }
+
+      // 2. Fetch fresh active slides from database
       try {
-        const apiUrl = (window.BASE_URL || '') + '/slides';
+        const apiUrl = (window.BASE_URL || '') + '/slides?cb=' + Date.now();
         const res = await fetch(apiUrl);
         if (!res.ok) throw new Error('API error');
         const slides = await res.json();
         
-        if (slides && slides.length > 0) {
-          if (!container) return;
-          
-          // Remove fallback slides
-          container.innerHTML = ''; // Clear hardcoded slides so uploaded DB slides display immediately
-          
-          // Build dynamic slides
-          const isMobile = window.innerWidth <= 900;
-          slides.forEach((s, i) => {
-            const div = document.createElement('div');
-            div.className = 'hero-slide' + (i === 0 ? ' active' : '');
-            
-            const desktopImg = s.desktopImage || '';
-            const mobileImg = s.mobileImage || desktopImg;
-            const pillsHTML = s.pills && s.pills.length 
-              ? '<div class="hero-pills">' + s.pills.map(p => '<span class="pill">' + p + '</span>').join('') + '</div>' 
-              : '';
-            const titleHTML = s.title ? (s.subtitle ? s.title + '<br />' + s.subtitle : s.title) : '';
-            
-            // Only show text overlay if at least one text field has content
-            const hasTitle = s.title && s.title.trim();
-            const hasDesc = s.description && s.description.trim();
-            const hasBtn = s.buttonText && s.buttonText.trim();
-            const hasPills = s.pills && s.pills.length > 0;
-            const hasContent = hasTitle || hasDesc || hasBtn || hasPills;
-
-            let contentHTML = '';
-            if (hasContent) {
-              contentHTML = `<div class="hero-content">
-                ${pillsHTML}
-                ${hasTitle ? '<h1 class="hero-title">' + titleHTML + '</h1>' : ''}
-                ${hasDesc ? '<p class="hero-desc">' + s.description + '</p>' : ''}
-                ${hasBtn ? '<a href="' + (s.buttonLink || 'shop.html') + '" class="btn-dark btn-hero">' + s.buttonText + '</a>' : ''}
-              </div>`;
-            }
-
-            div.innerHTML = `
-              <div class="hero-bg desktop-only"><img src="${desktopImg}" alt="${s.title || 'Slide'}"></div>
-              <div class="hero-bg mobile-only"><img src="${mobileImg}" alt="${s.title || 'Slide'}"></div>
-              ${contentHTML}
-            `;
-            container.appendChild(div);
-          });
-          
-          // Re-init slider with new slides
-          heroIdx = 0;
-          initHeroSlider();
-        } else {
-          // No DB slides — keep fallbacks, init slider normally
-          initHeroSlider();
+        if (Array.isArray(slides) && slides.length > 0) {
+          setCachedHeroSlides(slides);
+          renderHeroSlidesList(slides);
+        } else if (!hasRendered) {
+          renderHeroSlidesList(FALLBACK_HERO_SLIDES);
         }
       } catch (err) {
-        console.log('Using fallback slides (DB unavailable):', err.message);
-        initHeroSlider();
+        console.log('Using cached or fallback slides (DB unavailable):', err.message);
+        if (!hasRendered) {
+          renderHeroSlidesList(FALLBACK_HERO_SLIDES);
+        }
       }
     }
 
-    initHeroSlider();
     loadHeroSlidesFromDB();
 
 
