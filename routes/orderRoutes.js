@@ -4,7 +4,133 @@ const mongoose = require('mongoose');
 const axios = require('axios');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const Setting = require('../models/Setting');
 const { protect } = require('../middleware/auth');
+
+// Helper: Check whether flash sale setting is currently active
+const isFlashSaleActive = (sale) => {
+    if (!sale || typeof sale !== 'object' || sale.enabled === false) return false;
+    if (!sale.endDate) return false;
+    const endMs = new Date(sale.endDate).getTime();
+    if (isNaN(endMs) || Date.now() > endMs) return false;
+    return Array.isArray(sale.productIds) && sale.productIds.length > 0;
+};
+
+// Helper: Escape regex special characters
+const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Helper: Recalculate authoritative item prices, shipping, and total from MongoDB
+const verifyOrderPricing = async (rawItems, paymentMethod, clientShippingPrice) => {
+    const [flashSaleDoc, shippingFeeDoc] = await Promise.all([
+        Setting.findOne({ key: 'flash_sale' }).lean().catch(() => null),
+        Setting.findOne({ key: 'shippingFee' }).lean().catch(() => null)
+    ]);
+
+    const flashSale = flashSaleDoc && isFlashSaleActive(flashSaleDoc.value) ? flashSaleDoc.value : null;
+    const flashSaleIds = flashSale
+        ? flashSale.productIds.map(id => String(id || '').trim().toLowerCase())
+        : [];
+    const isKoko = paymentMethod === 'Koko';
+
+    const verifiedItems = [];
+    let itemsSubtotal = 0;
+
+    for (const item of rawItems) {
+        const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+        const rawProdRef = String(item.product || '').trim();
+        let baseProdId = rawProdRef;
+        let varSlug = '';
+
+        if (rawProdRef.includes('__var__')) {
+            const parts = rawProdRef.split('__var__');
+            baseProdId = parts[0].trim();
+            varSlug = (parts[1] || '').trim().toLowerCase();
+        }
+
+        let dbProduct = null;
+        if (baseProdId && mongoose.Types.ObjectId.isValid(baseProdId)) {
+            dbProduct = await Product.findById(baseProdId).lean();
+        }
+        if (!dbProduct && baseProdId) {
+            dbProduct = await Product.findOne({ id: baseProdId }).lean();
+        }
+        if (!dbProduct && item.name) {
+            const trimmedName = String(item.name).trim();
+            dbProduct = await Product.findOne({ name: new RegExp(`^${escapeRegex(trimmedName)}$`, 'i') }).lean();
+            if (!dbProduct) {
+                const baseNameOnly = trimmedName.replace(/\s*\([^)]*\)\s*$/, '').trim();
+                if (baseNameOnly && baseNameOnly !== trimmedName) {
+                    dbProduct = await Product.findOne({ name: new RegExp(`^${escapeRegex(baseNameOnly)}$`, 'i') }).lean();
+                }
+            }
+        }
+
+        let verifiedUnitPrice = Number(item.price) || 0;
+
+        if (dbProduct) {
+            let basePrice = Number(dbProduct.price) || 0;
+
+            if (Array.isArray(dbProduct.variants) && dbProduct.variants.length > 0) {
+                const lowerItemName = String(item.name || '').trim().toLowerCase();
+                const matchedVariant = dbProduct.variants.find(v => {
+                    const vn = String(v.name || '').trim().toLowerCase();
+                    if (!vn) return false;
+                    if (varSlug && vn.replace(/\s+/g, '_') === varSlug) return true;
+                    if (lowerItemName.endsWith(`(${vn})`)) return true;
+                    return false;
+                });
+                if (matchedVariant && Number(matchedVariant.price) > 0) {
+                    basePrice = Number(matchedVariant.price);
+                }
+            }
+
+            if (basePrice > 0) {
+                let effDisc = Number(dbProduct.discount || 0);
+                if (flashSale) {
+                    const dbMongoId = String(dbProduct._id || '').trim().toLowerCase();
+                    const dbCustomId = String(dbProduct.id || '').trim().toLowerCase();
+                    if ((dbMongoId && flashSaleIds.includes(dbMongoId)) || (dbCustomId && flashSaleIds.includes(dbCustomId))) {
+                        effDisc = Number(flashSale.discountPercent || 0);
+                    }
+                }
+
+                const appliedDisc = isKoko
+                    ? (effDisc > 12 ? (effDisc - 12) : 0)
+                    : (effDisc > 0 ? effDisc : 0);
+
+                verifiedUnitPrice = appliedDisc > 0
+                    ? Math.round(basePrice * (1 - appliedDisc / 100))
+                    : basePrice;
+
+                if (Number(item.price) !== verifiedUnitPrice) {
+                    console.warn(
+                        `⚠️ [Order Price Guard] Corrected "${item.name}" (${rawProdRef}) price from Rs. ${item.price} to Rs. ${verifiedUnitPrice} ` +
+                        `(DB base: Rs. ${basePrice}, effDisc: ${effDisc}%, payment: ${paymentMethod})`
+                    );
+                }
+            }
+        }
+
+        itemsSubtotal += verifiedUnitPrice * qty;
+        verifiedItems.push({
+            ...item,
+            qty,
+            price: verifiedUnitPrice
+        });
+    }
+
+    const verifiedShippingPrice = (shippingFeeDoc && shippingFeeDoc.value != null && !isNaN(Number(shippingFeeDoc.value)))
+        ? Number(shippingFeeDoc.value)
+        : (clientShippingPrice != null && !isNaN(Number(clientShippingPrice)) ? Number(clientShippingPrice) : 450);
+
+    const verifiedTotalPrice = itemsSubtotal + verifiedShippingPrice;
+
+    return {
+        orderItems: verifiedItems,
+        shippingPrice: verifiedShippingPrice,
+        totalPrice: verifiedTotalPrice
+    };
+};
 
 // Helper function to format Sri Lankan phone numbers for WhatsApp
 const formatWhatsAppPhone = (phone) => {
@@ -35,19 +161,21 @@ router.post('/', async (req, res) => {
         totalPrice,
     } = req.body;
 
-    if (orderItems && orderItems.length === 0) {
+    if (!Array.isArray(orderItems) || orderItems.length === 0) {
         res.status(400).json({ message: 'No order items found' });
         return;
     } 
 
     try {
+        const verified = await verifyOrderPricing(orderItems, paymentMethod, shippingPrice);
+
         const order = new Order({
             user: user || null,
             customerInfo,
-            orderItems,
-            shippingPrice,
+            orderItems: verified.orderItems,
+            shippingPrice: verified.shippingPrice,
             paymentMethod,
-            totalPrice
+            totalPrice: verified.totalPrice
         });
 
         const createdOrder = await order.save();
@@ -518,5 +646,7 @@ const sendLowStockAlert = async (product) => {
         console.error("❌ Failed to send low stock alert:", err.message);
     }
 };
+
+router.verifyOrderPricing = verifyOrderPricing;
 
 module.exports = router;

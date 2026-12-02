@@ -1204,7 +1204,7 @@
     </div>
   </div>
 
-  <script src="products.js?v=533"></script>
+  <script src="products.js?v=534"></script>
   <script>
     const $ = id => document.getElementById(id);
     const overlay = $('overlay');
@@ -1275,9 +1275,9 @@
     handlePaymentChange('Card Payment');
     handleBillingChange('same');
 
-    // Helper to evaluate live flash sale offer discount in checkout
-    function getCheckoutEffectiveDiscount(item) {
-      if (!item) return 0;
+    // Helper to find matching product in live catalog (supports variant composite IDs)
+    function findCheckoutCatalogProduct(item) {
+      if (!item) return null;
       try {
         let catalog = [];
         if (Array.isArray(window.productsData) && window.productsData.length > 0) {
@@ -1291,17 +1291,75 @@
             catalog = defaultProducts;
           }
         }
-        const itemIds = [item.productId, item.id, item._id].filter(Boolean).map(v => String(v).trim().toLowerCase());
+        if (!Array.isArray(catalog) || catalog.length === 0) return null;
+
+        const rawIds = [item.productId, item.id, item._id].filter(Boolean);
+        const itemIds = [];
+        rawIds.forEach(v => {
+          const s = String(v).trim().toLowerCase();
+          if (s) {
+            itemIds.push(s);
+            if (s.includes('__var__')) {
+              itemIds.push(s.split('__var__')[0]);
+            }
+          }
+        });
+        const itemBaseName = String(item.baseName || '').trim().toLowerCase();
         const itemName = String(item.name || '').trim().toLowerCase();
-        const catalogProd = Array.isArray(catalog) ? catalog.find(p => {
+
+        return catalog.find(p => {
           const p1 = String(p._id || '').trim().toLowerCase();
           const p2 = String(p.id || '').trim().toLowerCase();
           if ((p1 && itemIds.includes(p1)) || (p2 && itemIds.includes(p2))) return true;
-          return itemName && String(p.name || '').trim().toLowerCase() === itemName;
-        }) : null;
+          const pName = String(p.name || '').trim().toLowerCase();
+          if (itemBaseName && pName === itemBaseName) return true;
+          return itemName && pName === itemName;
+        }) || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // Helper to resolve latest live base price (variant-aware) in checkout
+    function getCheckoutLiveBasePrice(item) {
+      if (!item) return 0;
+      const catalogProd = findCheckoutCatalogProduct(item);
+      if (catalogProd) {
+        if (typeof window.resolveCartItemBasePrice === 'function') {
+          const resolved = window.resolveCartItemBasePrice(item, catalogProd);
+          if (resolved > 0) return resolved;
+        }
+        if (Array.isArray(catalogProd.variants) && catalogProd.variants.length > 0) {
+          const variantName = item.variant && item.variant.name ? String(item.variant.name).trim().toLowerCase() : '';
+          const varSlug = (!variantName && typeof item.id === 'string' && item.id.includes('__var__'))
+            ? item.id.split('__var__')[1].trim().toLowerCase()
+            : '';
+          const matchedVar = catalogProd.variants.find(v => {
+            const vn = String(v.name || '').trim().toLowerCase();
+            if (variantName && vn === variantName) return true;
+            if (varSlug && vn.replace(/\s+/g, '_') === varSlug) return true;
+            if (item.name && String(item.name).trim().toLowerCase().endsWith('(' + vn + ')')) return true;
+            return false;
+          });
+          if (matchedVar && Number(matchedVar.price) > 0) {
+            return Number(matchedVar.price);
+          }
+        }
+        if (Number(catalogProd.price) > 0) {
+          return Number(catalogProd.price);
+        }
+      }
+      return Number(item.price || 0);
+    }
+
+    // Helper to evaluate live flash sale offer discount in checkout
+    function getCheckoutEffectiveDiscount(item) {
+      if (!item) return 0;
+      try {
+        const catalogProd = findCheckoutCatalogProduct(item);
         if (typeof window.getEffectiveProductDiscount === 'function') {
           if (catalogProd) return window.getEffectiveProductDiscount(catalogProd);
-          if (Array.isArray(catalog) && catalog.length > 0) {
+          if (Array.isArray(window.productsData) && window.productsData.length > 0) {
             return window.getEffectiveProductDiscount({ ...item, discount: 0 });
           }
         }
@@ -1311,12 +1369,20 @@
     window.addEventListener('bib:flash-sale-updated', () => {
       if (typeof window.renderOrderSummary === 'function') window.renderOrderSummary();
     });
+    window.addEventListener('bib:products-updated', () => {
+      if (typeof window.renderOrderSummary === 'function') window.renderOrderSummary();
+    });
 
     window.renderOrderSummary = function() {
       let localCart = JSON.parse(localStorage.getItem('bib_cart')) || [];
-      // Refresh items with current live offer discount so the active offer price is locked in
+      // Refresh items with current live catalog price AND offer discount so stale cached prices are never used
       let cartChanged = false;
       localCart.forEach(item => {
+        const livePrice = getCheckoutLiveBasePrice(item);
+        if (livePrice > 0 && Number(item.price || 0) !== livePrice) {
+          item.price = livePrice;
+          cartChanged = true;
+        }
         const eff = getCheckoutEffectiveDiscount(item);
         if (Number(item.discount || 0) !== eff) {
           item.discount = eff;
@@ -1662,20 +1728,34 @@
 
           $('btn-master-submit').textContent = 'Processing...';
           $('btn-master-submit').disabled = true;
+
+          // Ensure latest live catalog prices are synced before submitting order
+          if (!window.DB_FETCH_COMPLETED && typeof window.fetchDatabaseProducts === 'function') {
+            try {
+              await Promise.race([
+                window.fetchDatabaseProducts(),
+                new Promise(resolve => setTimeout(resolve, 4000))
+              ]);
+            } catch (syncErr) {}
+          }
+          window.renderOrderSummary();
+          const syncedCart = JSON.parse(localStorage.getItem('bib_cart')) || currentCart;
+
           const userInfo = JSON.parse(localStorage.getItem('userInfo'));
           const orderData = {
             user: userInfo ? userInfo._id : null,
             customerInfo: fields,
-            orderItems: currentCart.map(i => {
+            orderItems: syncedCart.map(i => {
+              const basePrice = getCheckoutLiveBasePrice(i);
               const effDisc = (typeof getCheckoutEffectiveDiscount === 'function') 
                 ? getCheckoutEffectiveDiscount(i) 
                 : Number(i.discount || 0);
               let finalPrice;
               if (paymentMethod === 'Koko') {
                 const kokoDisc = effDisc > 12 ? (effDisc - 12) : 0;
-                finalPrice = kokoDisc > 0 ? Math.round(i.price * (1 - kokoDisc / 100)) : i.price;
+                finalPrice = kokoDisc > 0 ? Math.round(basePrice * (1 - kokoDisc / 100)) : basePrice;
               } else {
-                finalPrice = effDisc > 0 ? Math.round(i.price * (1 - effDisc / 100)) : i.price;
+                finalPrice = effDisc > 0 ? Math.round(basePrice * (1 - effDisc / 100)) : basePrice;
               }
               const itemImg = i.img || i.image || (Array.isArray(i.images) && i.images[0]) || '';
               return { product: i.id, name: i.name, qty: i.qty, price: finalPrice, image: itemImg };
