@@ -5,7 +5,7 @@ const axios = require('axios');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Setting = require('../models/Setting');
-const { protect } = require('../middleware/auth');
+const { protect, adminOnly } = require('../middleware/auth');
 
 // Helper: Check whether flash sale setting is currently active
 const isFlashSaleActive = (sale) => {
@@ -261,7 +261,7 @@ router.post('/', async (req, res) => {
 // @route   GET /api/orders
 // @desc    Get all orders for the Admin Dashboard
 // @access  Private (Admins Only)
-router.get('/', protect, async (req, res) => {
+router.get('/', protect, adminOnly, async (req, res) => {
     try {
         const orders = await Order.find({}).sort({ createdAt: -1 }).lean(); // Newest first, lean objects
         res.json(orders || []);
@@ -286,8 +286,8 @@ router.get('/myorders', protect, async (req, res) => {
 
 // @route   PUT /api/orders/:id/deliver
 // @desc    Update order to delivered
-// @access  Private
-router.put('/:id/deliver', protect, async (req, res) => {
+// @access  Private (Admins Only)
+router.put('/:id/deliver', protect, adminOnly, async (req, res) => {
     try {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ message: 'Invalid Order ID format' });
@@ -443,7 +443,7 @@ router.put('/:id/deliver', protect, async (req, res) => {
 // @route   DELETE /api/orders/:id
 // @desc    Delete an order
 // @access  Private (Admins Only)
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', protect, adminOnly, async (req, res) => {
     try {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ message: 'Invalid Order ID format' });
@@ -464,8 +464,8 @@ router.delete('/:id', protect, async (req, res) => {
 
 // @route   GET /api/orders/test-email
 // @desc    Test email configuration
-// @access  Public
-router.get('/test-email', async (req, res) => {
+// @access  Private (Admins Only)
+router.get('/test-email', protect, adminOnly, async (req, res) => {
     try {
         const sendEmail = require('../utils/mailer');
         await sendEmail({
@@ -552,45 +552,78 @@ const sendCustomerWhatsAppNotification = async (order, type) => {
     }
 };
 
-// Helper function to reduce product stock and send low stock alerts
+// Helper function to reduce product stock (atomic + variant-aware) and send low stock alerts
 const reduceProductStock = async (order) => {
     try {
-        if (order.isStockReduced) {
+        const lockedOrder = await Order.findOneAndUpdate(
+            { _id: order._id, isStockReduced: false },
+            { $set: { isStockReduced: true } },
+            { new: true }
+        );
+        if (!lockedOrder) {
             console.log(`Stock already reduced for order ${order._id}`);
             return;
         }
+        order.isStockReduced = true;
 
         const orderItems = order.orderItems || [];
         for (const item of orderItems) {
-            if (item.product) {
-                let product = null;
-                // Find by ObjectId or custom id string
-                if (mongoose.Types.ObjectId.isValid(item.product)) {
-                    product = await Product.findById(item.product);
-                }
-                if (!product) {
-                    product = await Product.findOne({ id: item.product });
-                }
-                if (!product) {
-                    // Try by exact name match as fallback
-                    product = await Product.findOne({ name: item.name });
-                }
+            const rawProdRef = String(item.product || '').trim();
+            let baseProdId = rawProdRef;
+            let varSlug = '';
+            if (rawProdRef.includes('__var__')) {
+                const parts = rawProdRef.split('__var__');
+                baseProdId = parts[0].trim();
+                varSlug = (parts[1] || '').trim().toLowerCase();
+            }
 
-                if (product) {
-                    const newStock = Math.max(0, (product.stock || 0) - (item.qty || 1));
-                    product.stock = newStock;
-                    await product.save();
-                    console.log(`📉 Stock reduced for ${product.name} to ${newStock}`);
-
-                    if (newStock <= 3) {
-                        await sendLowStockAlert(product);
+            let product = null;
+            if (baseProdId && mongoose.Types.ObjectId.isValid(baseProdId)) {
+                product = await Product.findById(baseProdId);
+            }
+            if (!product && baseProdId) {
+                product = await Product.findOne({ id: baseProdId });
+            }
+            if (!product && item.name) {
+                product = await Product.findOne({ name: item.name });
+                if (!product) {
+                    const baseNameOnly = String(item.name).replace(/\s*\([^)]*\)\s*$/, '').trim();
+                    if (baseNameOnly && baseNameOnly !== item.name) {
+                        product = await Product.findOne({ name: baseNameOnly });
                     }
                 }
             }
-        }
 
-        order.isStockReduced = true;
-        await order.save();
+            if (product) {
+                const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+                let remainingForAlert = product.stock || 0;
+
+                if (Array.isArray(product.variants) && product.variants.length > 0 && (varSlug || /\([^)]+\)\s*$/.test(String(item.name || '')))) {
+                    const lowerItemName = String(item.name || '').trim().toLowerCase();
+                    const matchedVariant = product.variants.find(v => {
+                        const vn = String(v.name || '').trim().toLowerCase();
+                        if (!vn) return false;
+                        if (varSlug && vn.replace(/\s+/g, '_') === varSlug) return true;
+                        if (lowerItemName.endsWith(`(${vn})`)) return true;
+                        return false;
+                    });
+
+                    if (matchedVariant) {
+                        matchedVariant.stock = Math.max(0, (matchedVariant.stock || 0) - qty);
+                        remainingForAlert = matchedVariant.stock;
+                    }
+                }
+
+                const newStock = Math.max(0, (product.stock || 0) - qty);
+                product.stock = newStock;
+                await product.save();
+                console.log(`📉 Stock reduced for ${product.name} to ${newStock}`);
+
+                if (Math.min(newStock, remainingForAlert) <= 3) {
+                    await sendLowStockAlert(product);
+                }
+            }
+        }
     } catch (err) {
         console.error("❌ Failed to reduce stock:", err.message);
     }

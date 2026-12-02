@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
-const { protect } = require('../middleware/auth');
+const { protect, adminOnly } = require('../middleware/auth');
 
 // @route   GET /api/products
 router.get('/', async (req, res) => {
@@ -31,7 +31,7 @@ router.get('/', async (req, res) => {
 });
 
 // @route   GET /api/products/recover-lost-products
-router.get('/recover-lost-products', async (req, res) => {
+router.get('/recover-lost-products', protect, adminOnly, async (req, res) => {
     try {
         const Order = require('../models/Order');
         const products = await Product.find({});
@@ -85,7 +85,7 @@ router.get('/recover-lost-products', async (req, res) => {
 });
 
 // @route   GET /api/products/inspect-db
-router.get('/inspect-db', async (req, res) => {
+router.get('/inspect-db', protect, adminOnly, async (req, res) => {
     try {
         const adminDb = mongoose.connection.db.admin();
         const dbs = await adminDb.listDatabases();
@@ -114,7 +114,7 @@ router.get('/inspect-db', async (req, res) => {
 });
 
 // @route   GET /api/products/set-all-discounts-12
-router.get('/set-all-discounts-12', async (req, res) => {
+router.get('/set-all-discounts-12', protect, adminOnly, async (req, res) => {
     try {
         const result = await Product.updateMany({}, { $set: { discount: 12 } });
         res.json({ message: 'SUCCESS! Updated all products to 12% discount.', updatedCount: result.modifiedCount });
@@ -124,9 +124,12 @@ router.get('/set-all-discounts-12', async (req, res) => {
 });
 
 // ⚡ IMPORTANT: /seed-now MUST BE BEFORE /:id or Express matches "seed-now" as an :id
-// @route   GET /api/products/seed-now (NUCLEAR RESET 🔥)
-router.get('/seed-now', async (req, res) => {
+// @route   GET /api/products/seed-now (NUCLEAR RESET 🔥 - Admin Only + explicit confirm=YES required)
+router.get('/seed-now', protect, adminOnly, async (req, res) => {
     try {
+        if (req.query.confirm !== 'YES') {
+            return res.status(400).json({ message: 'Refusing to reset database without ?confirm=YES' });
+        }
         console.log("🔥 NUCLEAR RESET TRIGGERED! PURGING CLOUD DB...");
         const seed = require('../extracted_products');
         await Product.deleteMany({});
@@ -152,7 +155,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // @route   POST /api/products
-router.post('/', protect, async (req, res) => {
+router.post('/', protect, adminOnly, async (req, res) => {
     try {
         console.log("--- ATTEMPTING TO SAVE PRODUCT ---");
         console.log("Name:", req.body.name);
@@ -197,7 +200,7 @@ router.post('/', protect, async (req, res) => {
 });
 
 // @route   PUT /api/products/:id
-router.put('/:id', protect, async (req, res) => {
+router.put('/:id', protect, adminOnly, async (req, res) => {
     const paramId = req.params.id;
     const updateData = { ...req.body };
 
@@ -258,7 +261,7 @@ router.put('/:id', protect, async (req, res) => {
 });
 
 // @route   DELETE /api/products/:id
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', protect, adminOnly, async (req, res) => {
     try {
         let p;
         if (mongoose.Types.ObjectId.isValid(req.params.id)) p = await Product.findById(req.params.id);
@@ -276,7 +279,7 @@ router.delete('/:id', protect, async (req, res) => {
 });
 
 // @route   DELETE /api/products/category/:cat
-router.delete('/category/:cat', protect, async (req, res) => {
+router.delete('/category/:cat', protect, adminOnly, async (req, res) => {
     try {
         const catName = req.params.cat;
         const result = await Product.deleteMany({ cat: new RegExp(`^${catName}$`, 'i') });

@@ -3,7 +3,7 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const axios = require('axios');
 const Subscriber = require('../models/Subscriber');
-const { protect } = require('../middleware/auth');
+const { protect, adminOnly } = require('../middleware/auth');
 
 // @route   POST /api/subscribers
 // @desc    Register a new email for newsletter / subscription
@@ -77,7 +77,7 @@ router.post('/', async (req, res) => {
 // @route   GET /api/subscribers
 // @desc    Get all subscribers for Admin dashboard
 // @access  Private (Admin)
-router.get('/', protect, async (req, res) => {
+router.get('/', protect, adminOnly, async (req, res) => {
     try {
         const subscribers = await Subscriber.find({}).sort({ createdAt: -1 });
         res.json(subscribers);
@@ -89,7 +89,7 @@ router.get('/', protect, async (req, res) => {
 // @route   DELETE /api/subscribers/:id
 // @desc    Delete a subscriber (Admin)
 // @access  Private (Admin)
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', protect, adminOnly, async (req, res) => {
     try {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ message: 'Invalid Subscriber ID' });

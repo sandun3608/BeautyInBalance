@@ -44,6 +44,15 @@ const orderSchema = new mongoose.Schema({
         required: true,
         default: false
     },
+    paidAt: {
+        type: Date,
+        required: false
+    },
+    paymentResult: {
+        id: { type: String, required: false },
+        status: { type: String, required: false },
+        update_time: { type: String, required: false }
+    },
     isDelivered: {
         type: Boolean,
         required: true,

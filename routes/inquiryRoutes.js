@@ -3,7 +3,7 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const axios = require('axios');
 const Inquiry = require('../models/Inquiry');
-const { protect } = require('../middleware/auth');
+const { protect, adminOnly } = require('../middleware/auth');
 
 // Helper function to format Sri Lankan phone numbers for WhatsApp
 const formatWhatsAppPhone = (phone) => {
@@ -107,7 +107,7 @@ router.post('/', async (req, res) => {
 // @route   GET /api/inquiries
 // @desc    Get all inquiries for Admin
 // @access  Private (Admin)
-router.get('/', protect, async (req, res) => {
+router.get('/', protect, adminOnly, async (req, res) => {
     try {
         const inquiries = await Inquiry.find({}).sort({ createdAt: -1 });
         res.json(inquiries);
@@ -119,7 +119,7 @@ router.get('/', protect, async (req, res) => {
 // @route   PUT /api/inquiries/:id/read
 // @desc    Mark inquiry as read
 // @access  Private
-router.put('/:id/read', protect, async (req, res) => {
+router.put('/:id/read', protect, adminOnly, async (req, res) => {
     try {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ message: 'Invalid Inquiry ID format' });
@@ -142,7 +142,7 @@ router.put('/:id/read', protect, async (req, res) => {
 // @route   DELETE /api/inquiries/:id
 // @desc    Delete an inquiry
 // @access  Private
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', protect, adminOnly, async (req, res) => {
     try {
         if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
             return res.status(400).json({ message: 'Invalid Inquiry ID format' });

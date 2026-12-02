@@ -5,7 +5,7 @@ const User = require('../models/User');
 const Visit = require('../models/Visit');
 const Product = require('../models/Product');
 const Inquiry = require('../models/Inquiry');
-const { protect } = require('../middleware/auth');
+const { protect, adminOnly } = require('../middleware/auth');
 
 // @route   POST /api/stats/visit
 // @desc    Log a page visit
@@ -27,7 +27,7 @@ router.post('/visit', async (req, res) => {
 // @route   GET /api/stats/summary
 // @desc    Get dashboard numbers (Sales, Orders, Users, Visits)
 // @access  Private (Admin)
-router.get('/summary', protect, async (req, res) => {
+router.get('/summary', protect, adminOnly, async (req, res) => {
     // --- BYPASS DASHBOARD DATA FOR TESTING ---
     if (req.user && req.user.email === 'admin@test.com') {
         return res.json({

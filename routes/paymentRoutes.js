@@ -6,6 +6,24 @@ const Order = require('../models/Order');
 const Product = require('../models/Product');
 const crypto = require('crypto');
 const { sendOrderConfirmation } = require('../utils/mailer');
+const { protect, adminOnly } = require('../middleware/auth');
+
+// Resolve frontend website URL for post-payment browser redirects (handles Vercel + Render split)
+const getFrontendSiteUrl = (req) => {
+    const rawHost = req.headers['x-forwarded-host'] || req.get('host') || '';
+    const host = rawHost.split(',')[0].trim();
+    if (host.includes('localhost') || host.includes('127.0.0.1')) {
+        return `http://${host}`;
+    }
+    return (process.env.SITE_URL || 'https://www.beautyinbalance.lk').replace(/\/+$/, '');
+};
+
+const escapeHtmlAttr = (val) => String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/'/g, '&#39;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 
 // Helper function to format Sri Lankan phone numbers for WhatsApp
 const formatWhatsAppPhone = (phone) => {
@@ -41,10 +59,18 @@ const getPrivateKey = (merchantId) => {
 // @access  Public
 router.get('/koko/redirect/:orderId', async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.orderId)) {
+            return res.status(400).json({ message: 'Invalid Order ID format' });
+        }
+
         const order = await Order.findById(req.params.orderId);
 
         if (!order) {
             return res.status(404).json({ message: 'Order not found' });
+        }
+
+        if (order.isPaid) {
+            return res.redirect(`${getFrontendSiteUrl(req)}/checkout.html?payment=success`);
         }
 
         const KOKO_MERCHANT_ID = (process.env.KOKO_MERCHANT_ID || 'c8cca514bdfa0582cdc40c9703c71e9d').trim().replace(/^"(.*)"$/, '$1');
@@ -118,7 +144,7 @@ router.get('/koko/redirect/:orderId', async (req, res) => {
 
         let inputsHtml = '';
         for (const key in darazbnpl_args) {
-            inputsHtml += `<input type='hidden' name='${key}' value='${darazbnpl_args[key]}'/>\n`;
+            inputsHtml += `<input type='hidden' name='${escapeHtmlAttr(key)}' value='${escapeHtmlAttr(darazbnpl_args[key])}'/>\n`;
         }
 
         const htmlResponse = `<!DOCTYPE html>
@@ -155,10 +181,10 @@ router.get('/koko/redirect/:orderId', async (req, res) => {
     }
 });
 
-// @desc    Create KOKO TEST Payment Session (For QA tests)
+// @desc    Create KOKO TEST Payment Session (For QA tests - Admin Only)
 // @route   POST /api/payments/koko/test-session
-// @access  Public
-router.post('/koko/test-session', (req, res) => {
+// @access  Private/Admin
+router.post('/koko/test-session', protect, adminOnly, (req, res) => {
     try {
         const KOKO_MERCHANT_ID = (process.env.KOKO_MERCHANT_ID || 'c8cca514bdfa0582cdc40c9703c71e9d').trim().replace(/^"(.*)"$/, '$1');
         const KOKO_API_KEY = (process.env.KOKO_API_KEY || '83fA5n1xUaj8OKnX23YY5vlni5q39gBi').trim().replace(/^"(.*)"$/, '$1');
@@ -269,32 +295,46 @@ fr01xf7lBG3bGqNXZkdXb0txnoXSmPya+B4oGqZc+KWNrKTntY3sNKD6k4tdOeoX
             return res.status(400).send('Invalid Signature');
         }
 
-        // 4. Find the order (using clean full orderId)
-        const cleanOrderId = orderId.replace('ORD-', '').replace('REF-', '');
+        // 4. Find the order (using clean full or 14-char suffix orderId)
+        const cleanOrderId = String(orderId).replace('ORD-', '').replace('REF-', '').trim();
+        if (!cleanOrderId || cleanOrderId.length < 6) {
+            console.warn('KOKO Webhook: Invalid orderId format:', orderId);
+            return res.status(400).send('Invalid orderId');
+        }
+
         let order = null;
-        if (cleanOrderId && cleanOrderId.length === 24) {
+        if (cleanOrderId.length === 24 && mongoose.Types.ObjectId.isValid(cleanOrderId)) {
             order = await Order.findById(cleanOrderId);
         } else {
-            const orders = await Order.find().sort({ createdAt: -1 }).limit(100);
+            const orders = await Order.find().sort({ createdAt: -1 }).limit(200);
             order = orders.find(o => o._id.toString().endsWith(cleanOrderId));
         }
 
         if (order) {
             if (status === 'SUCCESS') {
-                if (!order.isPaid) {
-                    order.isPaid = true;
-                    order.paidAt = Date.now();
-                    order.paymentResult = {
-                        id: trnId,
-                        status: status,
-                        update_time: new Date().toISOString()
-                    };
-                    await order.save();
-                    console.log(`✅ Order ${order._id} marked as paid via Koko Webhook`);
-                    await sendWhatsAppNotification(order);
-                    await sendCustomerWhatsAppNotification(order, 'placed');
-                    await reduceProductStock(order);
-                    await sendOrderConfirmation(order);
+                // Atomic paid transition prevents race conditions & duplicate alerts/stock deductions
+                const paidOrder = await Order.findOneAndUpdate(
+                    { _id: order._id, isPaid: false },
+                    {
+                        $set: {
+                            isPaid: true,
+                            paidAt: new Date(),
+                            paymentResult: {
+                                id: String(trnId),
+                                status: String(status),
+                                update_time: new Date().toISOString()
+                            }
+                        }
+                    },
+                    { new: true }
+                );
+
+                if (paidOrder) {
+                    console.log(`✅ Order ${paidOrder._id} marked as paid via verified Koko Webhook (trnId: ${trnId})`);
+                    await sendWhatsAppNotification(paidOrder);
+                    await sendCustomerWhatsAppNotification(paidOrder, 'placed');
+                    await reduceProductStock(paidOrder);
+                    await sendOrderConfirmation(paidOrder);
                 } else {
                     console.log(`Order ${order._id} is already marked as paid.`);
                 }
@@ -312,82 +352,60 @@ fr01xf7lBG3bGqNXZkdXb0txnoXSmPya+B4oGqZc+KWNrKTntY3sNKD6k4tdOeoX
     }
 });
 
-// @desc    KOKO Callback (Payment Confirmation - Webhook GET fallback/legacy)
+// @desc    KOKO Callback (Legacy GET redirect — NEVER marks orders as paid without signed POST webhook)
 // @route   GET /api/payments/koko/callback
 router.get('/koko/callback', async (req, res) => {
-    const { reference, status } = req.query;
-    console.log('KOKO Callback GET received:', { reference, status });
+    const { reference, orderId } = req.query;
+    const frontendUrl = getFrontendSiteUrl(req);
+    console.log('KOKO Callback GET received (read-only status check):', { reference, orderId });
 
     try {
-        if (reference) {
-            const cleanRef = reference.replace('REF-', '').replace('ORD-', '');
-            let order = null;
-            if (cleanRef && cleanRef.length === 24) {
-                order = await Order.findById(cleanRef);
-            } else {
-                const orders = await Order.find().sort({ createdAt: -1 }).limit(100);
-                order = orders.find(o => o._id.toString().endsWith(cleanRef));
-            }
-
-            if (order && status === 'SUCCESS') {
-                if (!order.isPaid) {
-                    order.isPaid = true;
-                    order.paidAt = Date.now();
-                    await order.save();
-                    await sendWhatsAppNotification(order);
-                    await sendCustomerWhatsAppNotification(order, 'placed');
-                    await reduceProductStock(order);
-                    await sendOrderConfirmation(order);
+        const rawRef = reference || orderId;
+        if (rawRef) {
+            const cleanRef = String(rawRef).replace('REF-', '').replace('ORD-', '').trim();
+            if (cleanRef.length >= 6) {
+                let order = null;
+                if (cleanRef.length === 24 && mongoose.Types.ObjectId.isValid(cleanRef)) {
+                    order = await Order.findById(cleanRef).lean();
+                } else {
+                    const orders = await Order.find().sort({ createdAt: -1 }).limit(200).lean();
+                    order = orders.find(o => o._id.toString().endsWith(cleanRef));
                 }
-                return res.redirect('/checkout.html?payment=success');
+
+                if (order && order.isPaid) {
+                    return res.redirect(`${frontendUrl}/checkout.html?payment=success`);
+                }
             }
         }
-        return res.redirect('/checkout.html?payment=failed');
+        return res.redirect(`${frontendUrl}/checkout.html?payment=failed`);
     } catch (error) {
         console.error('KOKO Callback GET Error:', error);
-        res.redirect('/checkout.html?payment=error');
+        return res.redirect(`${frontendUrl}/checkout.html?payment=error`);
     }
 });
 
-// @desc    KOKO Return (User redirected back after successful payment)
+// @desc    KOKO Return (Browser redirect after payment — NEVER marks orders as paid; signed POST webhook handles confirmation)
 // @route   GET /api/payments/koko/return
-router.get('/koko/return', async (req, res) => {
+router.get('/koko/return', (req, res) => {
     const { orderId, status } = req.query;
-    console.log('KOKO Return GET received:', { orderId, status });
+    const frontendUrl = getFrontendSiteUrl(req);
+    console.log('KOKO Return GET received (browser redirect only):', { orderId, status });
 
-    try {
-        if (orderId) {
-            const cleanOrderId = orderId.replace('ORD-', '').replace('REF-', '');
-            let order = null;
-            if (cleanOrderId && cleanOrderId.length === 24) {
-                order = await Order.findById(cleanOrderId);
-            } else {
-                const orders = await Order.find().sort({ createdAt: -1 }).limit(100);
-                order = orders.find(o => o._id.toString().endsWith(cleanOrderId));
-            }
-
-            if (order && (status === 'SUCCESS' || !status)) {
-                if (!order.isPaid) {
-                    order.isPaid = true;
-                    order.paidAt = Date.now();
-                    await order.save();
-                    await sendWhatsAppNotification(order);
-                    await sendCustomerWhatsAppNotification(order, 'placed');
-                    await reduceProductStock(order);
-                    await sendOrderConfirmation(order);
-                }
-            }
-        }
-    } catch (error) {
-        console.error('KOKO Return GET Error:', error);
+    const normalizedStatus = String(status || '').trim().toUpperCase();
+    if (normalizedStatus === 'CANCELLED' || normalizedStatus === 'CANCELED') {
+        return res.redirect(`${frontendUrl}/checkout.html?payment=cancelled`);
     }
-    res.redirect('/checkout.html?payment=success');
+    if (normalizedStatus === 'FAILED' || normalizedStatus === 'FAILURE' || normalizedStatus === 'ERROR') {
+        return res.redirect(`${frontendUrl}/checkout.html?payment=failed`);
+    }
+    return res.redirect(`${frontendUrl}/checkout.html?payment=success`);
 });
 
 // @desc    KOKO Cancel (User cancelled payment)
 // @route   GET /api/payments/koko/cancel
 router.get('/koko/cancel', (req, res) => {
-    res.redirect('/checkout.html?payment=cancelled');
+    const frontendUrl = getFrontendSiteUrl(req);
+    res.redirect(`${frontendUrl}/checkout.html?payment=cancelled`);
 });
 
 // Helper function to send WhatsApp Notifications on Payment Success
@@ -507,45 +525,79 @@ const sendCustomerWhatsAppNotification = async (order, type) => {
     }
 };
 
-// Helper function to reduce product stock and send low stock alerts
+// Helper function to reduce product stock (atomic + variant-aware) and send low stock alerts
 const reduceProductStock = async (order) => {
     try {
-        if (order.isStockReduced) {
+        // Atomic lock so stock can never be deducted twice for the same order
+        const lockedOrder = await Order.findOneAndUpdate(
+            { _id: order._id, isStockReduced: false },
+            { $set: { isStockReduced: true } },
+            { new: true }
+        );
+        if (!lockedOrder) {
             console.log(`Stock already reduced for order ${order._id}`);
             return;
         }
+        order.isStockReduced = true;
 
         const orderItems = order.orderItems || [];
         for (const item of orderItems) {
-            if (item.product) {
-                let product = null;
-                // Find by ObjectId or custom id string
-                if (mongoose.Types.ObjectId.isValid(item.product)) {
-                    product = await Product.findById(item.product);
-                }
-                if (!product) {
-                    product = await Product.findOne({ id: item.product });
-                }
-                if (!product) {
-                    // Try by exact name match as fallback
-                    product = await Product.findOne({ name: item.name });
-                }
+            const rawProdRef = String(item.product || '').trim();
+            let baseProdId = rawProdRef;
+            let varSlug = '';
+            if (rawProdRef.includes('__var__')) {
+                const parts = rawProdRef.split('__var__');
+                baseProdId = parts[0].trim();
+                varSlug = (parts[1] || '').trim().toLowerCase();
+            }
 
-                if (product) {
-                    const newStock = Math.max(0, (product.stock || 0) - (item.qty || 1));
-                    product.stock = newStock;
-                    await product.save();
-                    console.log(`📉 Stock reduced for ${product.name} to ${newStock}`);
-
-                    if (newStock <= 3) {
-                        await sendLowStockAlert(product);
+            let product = null;
+            if (baseProdId && mongoose.Types.ObjectId.isValid(baseProdId)) {
+                product = await Product.findById(baseProdId);
+            }
+            if (!product && baseProdId) {
+                product = await Product.findOne({ id: baseProdId });
+            }
+            if (!product && item.name) {
+                product = await Product.findOne({ name: item.name });
+                if (!product) {
+                    const baseNameOnly = String(item.name).replace(/\s*\([^)]*\)\s*$/, '').trim();
+                    if (baseNameOnly && baseNameOnly !== item.name) {
+                        product = await Product.findOne({ name: baseNameOnly });
                     }
                 }
             }
-        }
 
-        order.isStockReduced = true;
-        await order.save();
+            if (product) {
+                const qty = Math.max(1, parseInt(item.qty, 10) || 1);
+                let remainingForAlert = product.stock || 0;
+
+                if (Array.isArray(product.variants) && product.variants.length > 0 && (varSlug || /\([^)]+\)\s*$/.test(String(item.name || '')))) {
+                    const lowerItemName = String(item.name || '').trim().toLowerCase();
+                    const matchedVariant = product.variants.find(v => {
+                        const vn = String(v.name || '').trim().toLowerCase();
+                        if (!vn) return false;
+                        if (varSlug && vn.replace(/\s+/g, '_') === varSlug) return true;
+                        if (lowerItemName.endsWith(`(${vn})`)) return true;
+                        return false;
+                    });
+
+                    if (matchedVariant) {
+                        matchedVariant.stock = Math.max(0, (matchedVariant.stock || 0) - qty);
+                        remainingForAlert = matchedVariant.stock;
+                    }
+                }
+
+                const newStock = Math.max(0, (product.stock || 0) - qty);
+                product.stock = newStock;
+                await product.save();
+                console.log(`📉 Stock reduced for ${product.name} to ${newStock}`);
+
+                if (Math.min(newStock, remainingForAlert) <= 3) {
+                    await sendLowStockAlert(product);
+                }
+            }
+        }
     } catch (err) {
         console.error("❌ Failed to reduce stock:", err.message);
     }
