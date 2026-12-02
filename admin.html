@@ -1867,6 +1867,7 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 
 <body class="admin-body tab-is-dashboard">
@@ -1883,6 +1884,9 @@
             <span style="font-family: var(--font-serif); font-size: 17px; font-weight: 800; color: #fff; letter-spacing: 0.03em; text-transform: uppercase;">Beauty in Balance</span>
         </div>
         <div style="display: flex; align-items: center; gap: 6px;">
+            <button onclick="window.openQuickBackupModal()" aria-label="Quick Backup" style="background: linear-gradient(135deg, #b58646, #d4a76a); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; border-radius: 10px; width: 36px; height: 36px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(181,134,70,0.35);" title="Quick Backup">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
             <button onclick="window.switchTab('settings')" aria-label="Settings" style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff; border-radius: 10px; width: 36px; height: 36px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Settings">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
             </button>
@@ -1920,6 +1924,11 @@
           <li style="border-bottom: 1px solid rgba(255,255,255,0.03);"><div id="nav-home-banner" class="admin-nav-link" onclick="window.switchTab('home-banner', this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3" ry="3"/><circle cx="8.5" cy="10.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Home Banner</div></li>
           <li style="border-bottom: 1px solid rgba(255,255,255,0.03);"><div id="nav-google-reviews" class="admin-nav-link" onclick="window.switchTab('google-reviews', this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Google Reviews</div></li>
           <li style="border-bottom: 1px solid rgba(255,255,255,0.03);"><div id="nav-settings" class="admin-nav-link" onclick="window.switchTab('settings', this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings</div></li>
+          <li style="border-bottom: 1px solid rgba(255,255,255,0.03); margin-top: 4px;">
+            <div class="admin-nav-link" id="nav-quick-backup" onclick="window.openQuickBackupModal()" style="color: #F3D19C; background: rgba(181, 134, 70, 0.14); border: 1px solid rgba(181, 134, 70, 0.35); border-radius: 8px;">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Quick Backup
+            </div>
+          </li>
           <li style="border-bottom: 1px solid rgba(255,255,255,0.03); margin-top: 2px;">
             <div class="admin-nav-link" id="nav-logout" onclick="handleLogout()" style="color: #ef4444; background: rgba(239, 68, 68, 0.05); padding: 5px 12px;">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logout
@@ -1956,6 +1965,10 @@
             </button>
             <h2 id="view-title" style="margin: 0; font-size: 36px; font-weight: 800; color: var(--admin-text); letter-spacing: -0.02em;">Dashboard</h2>
             <div style="margin-left: auto; display: flex; align-items: center; gap: 15px;">
+                <button id="header-quick-backup-btn" onclick="window.openQuickBackupModal()" style="background: linear-gradient(135deg, #1A1324 0%, #3A2352 100%); border: 1px solid #b58646; padding: 8px 16px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #F5DEB3; box-shadow: 0 4px 12px rgba(26,19,36,0.18); transition: 0.2s;" onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 6px 16px rgba(181,134,70,0.32)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 4px 12px rgba(26,19,36,0.18)';">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#d4a76a" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Quick Backup
+                </button>
                 <button onclick="window.switchTab('settings', document.getElementById('nav-settings'))" style="background: #fff; border: 1px solid var(--admin-border); padding: 8px 16px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--admin-text); transition: 0.2s;" onmouseover="this.style.background='#f9f9f9'" onmouseout="this.style.background='#fff'">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                     Edit Profile
@@ -6878,7 +6891,7 @@
     </div>
 
   <script src="config.js?v=21"></script>
-  <script src="products.js?v=533"></script>
+  <script src="products.js?v=534"></script>
   <script>
     console.log("BiB Admin: DOM Logic Attached");
     let editingId = null;
@@ -10604,6 +10617,78 @@
       }
     };
 </script>
+  <!-- QUICK BACKUP MODAL -->
+  <div id="quick-backup-modal" onclick="if(event.target===this) window.closeQuickBackupModal();" style="display: none; position: fixed; inset: 0; background: rgba(15, 10, 24, 0.72); backdrop-filter: blur(6px); z-index: 9999; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box;">
+    <div style="background: #ffffff; width: 100%; max-width: 560px; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.35); border: 1px solid rgba(181,134,70,0.28); font-family: var(--font-sans, sans-serif);">
+      <!-- Header -->
+      <div style="background: linear-gradient(135deg, #1A1324 0%, #2D1A44 100%); padding: 22px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #b58646;">
+        <div>
+          <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #d4a76a; font-weight: 700;">Beauty in Balance • Live Export</div>
+          <h3 style="margin: 4px 0 0 0; color: #ffffff; font-size: 21px; font-weight: 800; display: flex; align-items: center; gap: 8px;">⚡ Quick Backup Center</h3>
+        </div>
+        <button onclick="window.closeQuickBackupModal()" aria-label="Close" style="width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-size: 20px; line-height: 1; cursor: pointer;">&times;</button>
+      </div>
+
+      <!-- Body -->
+      <div style="padding: 22px 24px;">
+        <p style="margin: 0 0 16px 0; font-size: 13.5px; color: #4b5563; line-height: 1.55;">
+          Download clean, formatted <strong>Excel (.xlsx)</strong> backups directly from your live database. Inventory includes embedded product images; Orders and Revenue download as separate files.
+        </p>
+
+        <!-- Primary 1-Click All Backup Button -->
+        <button id="qb-btn-all" onclick="window.runQuickBackup('all')" style="width: 100%; padding: 14px 18px; border-radius: 12px; border: none; background: linear-gradient(135deg, #b58646 0%, #9a6c30 100%); color: #ffffff; font-size: 14.5px; font-weight: 800; letter-spacing: 0.2px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 8px 20px rgba(181,134,70,0.35); transition: 0.2s;">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download All 3 Separate Excel Files (Inventory + Orders + Revenue)
+        </button>
+
+        <!-- Live Progress Area -->
+        <div id="qb-progress-wrap" style="display: none; margin-top: 14px; background: #faf8fc; border: 1px solid #e9e3f0; border-radius: 10px; padding: 12px 14px;">
+          <div style="width: 100%; height: 8px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-bottom: 8px;">
+            <div id="qb-progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #b58646, #d4a76a); border-radius: 999px; transition: width 0.25s ease;"></div>
+          </div>
+          <div id="qb-status-text" style="font-size: 12.5px; font-weight: 600; color: #374151;">Preparing backup...</div>
+        </div>
+
+        <!-- Divider -->
+        <div style="display: flex; align-items: center; gap: 10px; margin: 18px 0 14px 0;">
+          <div style="flex: 1; height: 1px; background: #e5e7eb;"></div>
+          <span style="font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 1px;">Or Download Separately</span>
+          <div style="flex: 1; height: 1px; background: #e5e7eb;"></div>
+        </div>
+
+        <!-- 3 Separate Backup Cards -->
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <!-- 1. Inventory With Images -->
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fdfcff;">
+            <div style="min-width: 0;">
+              <div style="font-size: 14px; font-weight: 700; color: #1A1324;">📦 Inventory Products (With Images)</div>
+              <div style="font-size: 12px; color: #6b7280; margin-top: 2px;">Embedded thumbnails, prices, cost, discounts, stock &amp; variants • <span id="qb-preview-products" style="color:#7c3aed; font-weight:600;">Live DB</span></div>
+            </div>
+            <button id="qb-btn-inventory" onclick="window.runQuickBackup('inventory')" style="flex-shrink: 0; padding: 8px 14px; border-radius: 9px; border: 1px solid #1A1324; background: #1A1324; color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer;">.XLSX ↓</button>
+          </div>
+
+          <!-- 2. Orders Backup -->
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fdfcff;">
+            <div style="min-width: 0;">
+              <div style="font-size: 14px; font-weight: 700; color: #1A1324;">🛍️ Orders Details Backup</div>
+              <div style="font-size: 12px; color: #6b7280; margin-top: 2px;">Full customer info, items, payment/Koko status &amp; line-item sheet • <span id="qb-preview-orders" style="color:#059669; font-weight:600;">Live DB</span></div>
+            </div>
+            <button id="qb-btn-orders" onclick="window.runQuickBackup('orders')" style="flex-shrink: 0; padding: 8px 14px; border-radius: 9px; border: 1px solid #059669; background: #059669; color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer;">.XLSX ↓</button>
+          </div>
+
+          <!-- 3. Revenue & Financial Report -->
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fdfcff;">
+            <div style="min-width: 0;">
+              <div style="font-size: 14px; font-weight: 700; color: #1A1324;">💰 Revenue &amp; Profit Report</div>
+              <div style="font-size: 12px; color: #6b7280; margin-top: 2px;">KPIs, payment methods, monthly/daily revenue &amp; top products</div>
+            </div>
+            <button id="qb-btn-revenue" onclick="window.runQuickBackup('revenue')" style="flex-shrink: 0; padding: 8px 14px; border-radius: 9px; border: 1px solid #6C38A5; background: #6C38A5; color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer;">.XLSX ↓</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="quick-backup.js?v=1"></script>
 </body>
 </html>
 

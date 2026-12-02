@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
+const axios = require('axios');
 const Product = require('../models/Product');
 const { protect, adminOnly } = require('../middleware/auth');
 
@@ -137,6 +138,57 @@ router.get('/seed-now', protect, adminOnly, async (req, res) => {
         res.json({ message: 'CLOUD DB FULLY RESET & RE-SEEDED!', count: result.length });
     } catch (err) {
         res.status(500).json({ message: 'Reset Failed!', error: err.message });
+    }
+});
+
+// @route   GET /api/products/image-proxy (Admin Only - for Quick Backup Excel image embedding)
+router.get('/image-proxy', protect, adminOnly, async (req, res) => {
+    try {
+        const rawUrl = String(req.query.url || '').trim();
+        if (!rawUrl) return res.status(400).json({ message: 'Missing url parameter' });
+
+        let parsed;
+        try {
+            parsed = new URL(rawUrl);
+        } catch (e) {
+            return res.status(400).json({ message: 'Invalid URL' });
+        }
+
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+            return res.status(400).json({ message: 'Unsupported protocol' });
+        }
+
+        const host = parsed.hostname.toLowerCase();
+        const allowedHosts = [
+            'i.ibb.co',
+            'ibb.co',
+            'i.postimg.cc',
+            'postimg.cc',
+            'beautyinbalance.lk',
+            'www.beautyinbalance.lk',
+            'beautyinbalance.onrender.com',
+            'res.cloudinary.com'
+        ];
+        if (!allowedHosts.includes(host)) {
+            return res.status(403).json({ message: 'Host not permitted for image proxy' });
+        }
+
+        const imgRes = await axios.get(rawUrl, {
+            responseType: 'arraybuffer',
+            timeout: 10000,
+            maxContentLength: 5 * 1024 * 1024,
+            headers: { 'User-Agent': 'BeautyInBalance-Backup/1.0' }
+        });
+
+        const contentType = String(imgRes.headers['content-type'] || 'image/jpeg').split(';')[0].trim();
+        if (!contentType.startsWith('image/')) {
+            return res.status(400).json({ message: 'URL did not return an image' });
+        }
+
+        const base64 = Buffer.from(imgRes.data).toString('base64');
+        return res.json({ dataUrl: `data:${contentType};base64,${base64}` });
+    } catch (err) {
+        return res.status(502).json({ message: 'Failed to fetch image', error: err.message });
     }
 });
 
