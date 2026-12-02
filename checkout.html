@@ -947,14 +947,14 @@
             <div class="payment-gateway-box">
               
               <!-- Option 1: Credit / Debit Card Payments (onepay) -->
-              <div class="payment-gateway-row-container active-row" id="row-container-card">
+              <div class="payment-gateway-row-container" id="row-container-card">
                 <label class="payment-gateway-row">
                   <div class="pg-radio-col">
-                    <input type="radio" name="payment_method" value="Card Payment" checked onchange="handlePaymentChange('Card Payment');" />
+                    <input type="radio" name="payment_method" value="Card Payment" onchange="handlePaymentChange('Card Payment');" />
                     <span class="custom-radio"></span>
                   </div>
                   <div class="pg-text-col">
-                    <span class="pg-title">Credit / Debit Card Payments (onepay)</span>
+                    <span class="pg-title">Credit / Debit Card Payments (onepay) <span style="background:#f3f4f6; color:#6b7280; font-size:10px; font-weight:700; padding:2px 7px; border-radius:999px; margin-left:6px; text-transform:uppercase; letter-spacing:0.4px; vertical-align:middle;">Coming Soon</span></span>
                   </div>
                   <div class="pg-icons-col">
                     <!-- Visa Icon -->
@@ -1002,8 +1002,11 @@
                     </svg>
                   </div>
                 </label>
-                <div class="pg-expanded-content" id="expanded-card" style="display: block;">
-                  <div class="card-form-container">
+                <div class="pg-expanded-content" id="expanded-card" style="display: none;">
+                  <div style="background:#fffbeb; border:1px solid #fde68a; color:#92400e; padding:12px 14px; border-radius:8px; font-size:13px; margin-bottom:12px; line-height:1.5;">
+                    Credit / Debit Card payments (onepay) are coming soon. Please select <strong>Cash on Delivery</strong>, <strong>Koko</strong>, or <strong>Bank Transfer</strong> to complete your order.
+                  </div>
+                  <div class="card-form-container" style="display:none;">
                     <div class="card-form-row">
                       <div class="card-input-wrapper">
                         <input type="text" id="card-number" placeholder="Card number" maxlength="19" required />
@@ -1083,10 +1086,10 @@
               </div>
 
               <!-- Option 5: Cash on Delivery (COD) -->
-              <div class="payment-gateway-row-container" id="row-container-cod">
+              <div class="payment-gateway-row-container active-row" id="row-container-cod">
                 <label class="payment-gateway-row">
                   <div class="pg-radio-col">
-                    <input type="radio" name="payment_method" value="Cash on Delivery" onchange="handlePaymentChange('Cash on Delivery');" />
+                    <input type="radio" name="payment_method" value="Cash on Delivery" checked onchange="handlePaymentChange('Cash on Delivery');" />
                     <span class="custom-radio"></span>
                   </div>
                   <div class="pg-text-col">
@@ -1153,7 +1156,7 @@
           <div class="summ-items" id="summ-items"></div>
           <div class="summ-totals">
             <div class="summ-row">
-              <span style="color: #4b5563; font-weight: 500;">Total</span>
+              <span style="color: #4b5563; font-weight: 500;">Subtotal</span>
               <span id="summ-subtotal" style="font-weight: 600; color: #111827;">Rs. 0</span>
             </div>
             <div class="summ-row" id="summ-discount-row" style="display: none;">
@@ -1177,7 +1180,7 @@
               <span id="summ-shipping" style="font-weight: 700; color: #111827; font-size: 14.5px;">Rs. 450</span>
             </div>
             <div class="summ-row total">
-              <span>Subtotal</span>
+              <span>Total</span>
               <span id="summ-total">Rs. 0</span>
             </div>
 
@@ -1220,7 +1223,7 @@
     if ($('cart-close')) $('cart-close').onclick = closeAll;
     if (overlay) overlay.onclick = closeAll;
 
-    let selectedPaymentMethod = 'Card Payment';
+    let selectedPaymentMethod = 'Cash on Delivery';
 
     function handlePaymentChange(method) {
       selectedPaymentMethod = method;
@@ -1272,7 +1275,7 @@
     }
 
     // Initialize layout state
-    handlePaymentChange('Card Payment');
+    handlePaymentChange('Cash on Delivery');
     handleBillingChange('same');
 
     // Helper to find matching product in live catalog (supports variant composite IDs)
@@ -1682,47 +1685,7 @@
 
           const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
           if (paymentMethod === 'Card Payment') {
-             const num = $('card-number').value.trim();
-             const exp = $('card-expiry').value.trim();
-             const cvv = $('card-cvv').value.trim();
-             const name = $('card-name').value.trim();
-
-             if (!num || !exp || !cvv || !name) {
-               alert('Please fill in all credit card details.');
-               return;
-             }
-
-             const digitsOnlyNum = num.replace(/\D/g, '');
-             if (digitsOnlyNum.length < 15 || digitsOnlyNum.length > 16) {
-               alert('Please enter a valid credit card number.');
-               return;
-             }
-
-             const expParts = exp.split('/');
-             if (expParts.length !== 2 || expParts[0].length !== 2 || expParts[1].length !== 2) {
-               alert('Please enter expiry date in MM/YY format.');
-               return;
-             }
-             const month = parseInt(expParts[0], 10);
-             const year = parseInt('20' + expParts[1], 10);
-             if (month < 1 || month > 12) {
-               alert('Please enter a valid expiry month (01-12).');
-               return;
-             }
-             const now = new Date();
-             const curYear = now.getFullYear();
-             const curMonth = now.getMonth() + 1;
-             if (year < curYear || (year === curYear && month < curMonth)) {
-               alert('The card has expired.');
-               return;
-             }
-
-             if (cvv.length < 3 || cvv.length > 4) {
-               alert('Please enter a valid security code (CVV).');
-               return;
-             }
-
-             alert('Credit / Debit Card Payments (onepay) is Coming Soon!');
+             alert('Credit / Debit Card Payments (onepay) is Coming Soon! Please select Cash on Delivery, Koko, or Bank Transfer.');
              return;
           }
 
