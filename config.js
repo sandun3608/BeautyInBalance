@@ -16,7 +16,7 @@ console.log(`[Config v18] API Endpoint: ${BASE_URL}`);
 
 // Wake up the free-tier Render backend early in the background
 if (GLOBAL_API_URL.includes('onrender')) {
-    fetch(GLOBAL_API_URL + '/api/products/sample', { method: 'GET', mode: 'no-cors' }).catch(() => {});
+    fetch(GLOBAL_API_URL + '/api/settings/shippingFee', { method: 'GET', mode: 'no-cors' }).catch(() => {});
 }
 
 // Mobile Sidebar Tab Logic
