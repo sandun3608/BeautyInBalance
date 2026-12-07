@@ -2794,8 +2794,7 @@
               } else {
                 // Try fetching via existing fetchOrders, then wait
                 if (typeof fetchOrders === 'function') {
-                  fetchOrders().then ? fetchOrders().then(() => cb(getOrders())).catch(() => cb([]))
-                                     : setTimeout(() => cb(getOrders()), 2000);
+                  Promise.resolve(fetchOrders()).then(() => cb(getOrders())).catch(() => cb([]));
                 } else {
                   setTimeout(() => cb(getOrders()), 2000);
                 }
@@ -3160,21 +3159,13 @@
                   const origComplete = window._insightsLoaded;
                   if (!origComplete) {
                     window._insightsLoaded = true;
-                    fetchOrders().then ? 
-                      fetchOrders().then(() => {
+                    Promise.resolve(fetchOrders()).then(() => {
                         renderRings();
                         insightOrdersRange(7);
                         insightActivityRange('daily');
                         insightBSRange('weekly');
                         renderInsightTransactions();
-                      }).catch(() => {}) 
-                    : setTimeout(() => {
-                        renderRings();
-                        insightOrdersRange(7);
-                        insightActivityRange('daily');
-                        insightBSRange('weekly');
-                        renderInsightTransactions();
-                      }, 2500);
+                      }).catch(() => {});
                     return;
                   }
                 }
@@ -7539,11 +7530,110 @@
       return { totalRevenue, totalCost, profit, margin };
     };
 
-    async function fetchOrders() {
+    let _fetchOrdersInflight = null;
+    let _lastOrdersFetchedAt = 0;
+
+    function renderOrdersTableRows(ordersTable, orders) {
+      if (!Array.isArray(orders) || orders.length === 0) {
+        ordersTable.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 25px; color:#888;">No orders found in database.</td></tr>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      orders.forEach(order => {
+        if (!order) return;
+        const orderItems = Array.isArray(order.orderItems) ? order.orderItems : [];
+        const itemsSummary = orderItems.map(i => (i.qty || 1) + 'x ' + (i.name || 'Product')).join(', ') || 'No Items';
+        const cust = order.customerInfo || {};
+        const custFirstName = cust.firstName || 'Guest';
+        const tr = document.createElement('tr');
+        
+        // Payment method badge colors
+        const pm = order.paymentMethod || 'Cash on Delivery';
+        let pmBg, pmColor, pmLabel;
+        if (pm.toLowerCase().includes('cod') || pm.toLowerCase().includes('cash')) {
+          pmBg = '#fff7ed'; pmColor = '#ea580c'; pmLabel = '💵 COD';
+        } else if (pm.toLowerCase().includes('bank') || pm.toLowerCase().includes('deposit')) {
+          pmBg = '#eff6ff'; pmColor = '#2563eb'; pmLabel = '🏦 Bank';
+        } else if (pm.toLowerCase().includes('card')) {
+          pmBg = '#f0fdf4'; pmColor = '#16a34a'; pmLabel = '💳 Card';
+        } else if (pm.toLowerCase().includes('koko')) {
+          pmBg = '#fdf4ff'; pmColor = '#9333ea'; pmLabel = '🔄 Koko';
+        } else {
+          pmBg = '#f5f5f5'; pmColor = '#666'; pmLabel = pm;
+        }
+        
+        // Payment Status for Online Payments
+        const isOnline = pm.toLowerCase().includes('card') || pm.toLowerCase().includes('koko');
+        let paymentStatusHtml = '';
+        if (isOnline) {
+          if (order.isPaid) {
+            paymentStatusHtml = '<br><span style="background: #ecfdf5; color: #10b981; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 800; display: inline-block; margin-top: 4px; border: 1px solid rgba(16, 185, 129, 0.2);">✓ PAID</span>';
+          } else {
+            paymentStatusHtml = '<br><span style="background: #fef2f2; color: #ef4444; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 800; display: inline-block; margin-top: 4px; border: 1px solid rgba(239, 68, 68, 0.2);">✗ UNPAID</span>';
+          }
+        }
+        
+        // Format order time
+        const orderDate = order.createdAt ? new Date(order.createdAt) : new Date();
+        const timeStr = orderDate.toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' }) + '<br><span style="font-size:10px; color:#999;">' + orderDate.toLocaleTimeString('en-LK', { hour: '2-digit', minute: '2-digit', hour12: true }) + '</span>';
+        const orderIdDisplay = order._id ? '#' + order._id.substring(order._id.length - 6).toUpperCase() : '#N/A';
+        
+        tr.innerHTML = `
+          <td style="font-weight: 700; color: #666; font-size: 12px;">${orderIdDisplay}</td>
+          <td style="font-weight: 600;">${custFirstName}</td>
+          <td>
+            <div style="width: 120px; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: #777;" title="${itemsSummary}">
+              ${itemsSummary}
+            </div>
+          </td>
+          ${(function() {
+            const fin = window.calculateOrderFinancials(order);
+            const isProfitPositive = fin.profit >= 0;
+            return `
+              <td style="font-weight: 700; color: #1E1B29;">Rs. ${(order.totalPrice || 0).toLocaleString()}</td>
+              <td style="font-weight: 600; color: #047857; font-size: 12px;">Rs. ${fin.totalCost.toLocaleString()}</td>
+              <td>
+                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 11px; background: ${isProfitPositive ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)'}; color: ${isProfitPositive ? '#10B981' : '#ef4444'};">
+                  ${isProfitPositive ? '▲' : '▼'} Rs. ${Math.abs(fin.profit).toLocaleString()}
+                  <span style="font-size: 9px; opacity: 0.85;">(${fin.margin}%)</span>
+                </span>
+              </td>
+            `;
+          })()}
+          <td><span style="background: ${pmBg}; color: ${pmColor}; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap;">${pmLabel}</span>${paymentStatusHtml}</td>
+          <td style="font-size: 12px; white-space: nowrap;">${timeStr}</td>
+          <td><span style="background: ${order.isDelivered ? '#ecfdf5' : '#fffbeb'}; color:${order.isDelivered ? '#10b981' : '#d97706'}; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;">${order.isDelivered ? 'Delivered' : 'Processing'}</span></td>
+          <td>
+             <div style="display:flex; gap:8px; min-width: 240px;">
+                <button class="admin-btn" style="background:rgba(108, 140, 255, 0.1); color:var(--admin-accent); padding: 6px 12px; border: 1px solid rgba(108, 140, 255, 0.2); font-size: 11px;" onclick="viewCustomerDetails('${order._id}')">Details</button>
+                ${!order.isDelivered ? `<button class="admin-btn" style="padding: 6px 12px; font-size: 11px;" onclick="markDelivered('${order._id}')">Ship / Deliver</button>` : '<span style="color:#10b981; font-weight:bold; align-self:center; font-size: 11px; letter-spacing: 0.05em;">COMPLETED</span>'}
+                <button class="admin-btn" style="background:rgba(255, 0, 0, 0.05); color:#ef4444; border: 1px solid rgba(255, 0, 0, 0.1); padding: 6px 12px; font-size: 11px;" onclick="deleteOrder('${order._id}')">Delete</button>
+             </div>
+          </td>
+        `;
+        frag.appendChild(tr);
+      });
+      ordersTable.replaceChildren(frag);
+    }
+
+    async function fetchOrders(force = false) {
       const ordersTable = document.getElementById('orders-table');
       if (!ordersTable) return;
-      ordersTable.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 25px; color: #888;">⏳ Loading live orders...</td></tr>';
-      
+
+      // Deduplicate concurrent calls so overlapping triggers share one request
+      if (_fetchOrdersInflight) return _fetchOrdersInflight;
+
+      const hasRenderedRows = Array.isArray(window.allOrders) && ordersTable.children.length > 0 && !ordersTable.querySelector('td[colspan]');
+      if (!force && hasRenderedRows && (Date.now() - _lastOrdersFetchedAt) < 5000) {
+        return window.allOrders;
+      }
+
+      // Only show loading row on first empty load — keep current rows intact on background refresh
+      if (!hasRenderedRows) {
+        ordersTable.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 25px; color: #888;">⏳ Loading live orders...</td></tr>';
+      }
+
       const token = localStorage.getItem('userToken') || localStorage.getItem('token') || localStorage.getItem('adminToken');
       if (!token || token === 'null' || token === 'undefined') {
         console.warn("No token found, redirecting to login...");
@@ -7551,141 +7641,81 @@
         return; 
       }
 
-      try {
-        const apiBase = window.BASE_URL || (typeof BASE_URL !== 'undefined' ? BASE_URL : '/api');
-        const res = await fetch(apiBase + '/orders', {
-          headers: { 'Authorization': 'Bearer ' + token }
-        });
-        
-        if (res.status === 401 || res.status === 403) {
-          console.error("Auth error fetching orders:", res.status);
-          ordersTable.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 25px; color:#ef4444; font-weight:600;">🔒 Session Expired or Unauthorized. Please <a href="login.html" style="color:var(--admin-accent); text-decoration:underline;">Login Again</a>.</td></tr>';
-          return;
-        }
+      _fetchOrdersInflight = (async () => {
+        try {
+          const apiBase = window.BASE_URL || (typeof BASE_URL !== 'undefined' ? BASE_URL : '/api');
+          const res = await fetch(apiBase + '/orders', {
+            headers: { 'Authorization': 'Bearer ' + token }
+          });
+          
+          if (res.status === 401 || res.status === 403) {
+            console.error("Auth error fetching orders:", res.status);
+            ordersTable.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 25px; color:#ef4444; font-weight:600;">🔒 Session Expired or Unauthorized. Please <a href="login.html" style="color:var(--admin-accent); text-decoration:underline;">Login Again</a>.</td></tr>';
+            return;
+          }
 
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          console.error("Server error fetching orders:", res.status, errData);
-          ordersTable.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 25px; color:#ef4444;">❌ Server Error (${res.status}): ${errData.message || 'Failed to fetch orders'}. <button onclick="fetchOrders()" style="margin-left:10px; padding:4px 12px; border-radius:6px; cursor:pointer; background:var(--admin-sidebar-bg); color:#fff; border:none;">Retry</button></td></tr>`;
-          return;
-        }
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            console.error("Server error fetching orders:", res.status, errData);
+            if (!hasRenderedRows) {
+              ordersTable.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 25px; color:#ef4444;">❌ Server Error (${res.status}): ${errData.message || 'Failed to fetch orders'}. <button onclick="fetchOrders(true)" style="margin-left:10px; padding:4px 12px; border-radius:6px; cursor:pointer; background:var(--admin-sidebar-bg); color:#fff; border:none;">Retry</button></td></tr>`;
+            }
+            return;
+          }
 
-        const orders = await res.json();
-        
-        if (!Array.isArray(orders)) {
-          console.error("Expected array of orders, got:", orders);
-          ordersTable.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 25px; color:#ef4444;">⚠️ Invalid data structure received from server.</td></tr>';
-          return;
-        }
+          const orders = await res.json();
+          
+          if (!Array.isArray(orders)) {
+            console.error("Expected array of orders, got:", orders);
+            if (!hasRenderedRows) {
+              ordersTable.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 25px; color:#ef4444;">⚠️ Invalid data structure received from server.</td></tr>';
+            }
+            return;
+          }
 
-        if (orders.length === 0) {
-          ordersTable.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 25px; color:#888;">No orders found in database.</td></tr>';
+          _lastOrdersFetchedAt = Date.now();
+
+          if (orders.length === 0) {
+            window.allOrders = [];
+            ordersTable.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 25px; color:#888;">No orders found in database.</td></tr>';
+            const badge = document.getElementById('order-badge');
+            if (badge) badge.style.display = 'none';
+            return;
+          }
+
+          // --- ORDER BADGE UPDATE ---
+          const pendingCount = orders.filter(o => o && !o.isDelivered).length;
           const badge = document.getElementById('order-badge');
-          if (badge) badge.style.display = 'none';
-          return;
-        }
-
-        // --- ORDER BADGE UPDATE ---
-        const pendingCount = orders.filter(o => o && !o.isDelivered).length;
-        const badge = document.getElementById('order-badge');
-        if (badge) {
-          if (pendingCount > 0) {
-            badge.textContent = pendingCount;
-            badge.style.display = 'inline-block';
-          } else {
-            badge.style.display = 'none';
-          }
-        }
-
-        // Store for viewing details
-        window.allOrders = orders;
-        if (typeof renderGenrubsDashboardComponents === 'function') {
-            try { renderGenrubsDashboardComponents(); } catch(e) {}
-        }
-        if (typeof window._onOrdersLoaded === 'function') {
-            try { window._onOrdersLoaded(); } catch(e) {}
-        }
-
-        ordersTable.innerHTML = '';
-        orders.forEach(order => {
-          if (!order) return;
-          const orderItems = Array.isArray(order.orderItems) ? order.orderItems : [];
-          const itemsSummary = orderItems.map(i => (i.qty || 1) + 'x ' + (i.name || 'Product')).join(', ') || 'No Items';
-          const cust = order.customerInfo || {};
-          const custFirstName = cust.firstName || 'Guest';
-          const custFullName = custFirstName + (cust.lastName ? ' ' + cust.lastName : '');
-          const tr = document.createElement('tr');
-          
-          // Payment method badge colors
-          const pm = order.paymentMethod || 'Cash on Delivery';
-          let pmBg, pmColor, pmLabel;
-          if (pm.toLowerCase().includes('cod') || pm.toLowerCase().includes('cash')) {
-            pmBg = '#fff7ed'; pmColor = '#ea580c'; pmLabel = '💵 COD';
-          } else if (pm.toLowerCase().includes('bank') || pm.toLowerCase().includes('deposit')) {
-            pmBg = '#eff6ff'; pmColor = '#2563eb'; pmLabel = '🏦 Bank';
-          } else if (pm.toLowerCase().includes('card')) {
-            pmBg = '#f0fdf4'; pmColor = '#16a34a'; pmLabel = '💳 Card';
-          } else if (pm.toLowerCase().includes('koko')) {
-            pmBg = '#fdf4ff'; pmColor = '#9333ea'; pmLabel = '🔄 Koko';
-          } else {
-            pmBg = '#f5f5f5'; pmColor = '#666'; pmLabel = pm;
-          }
-          
-          // Payment Status for Online Payments
-          const isOnline = pm.toLowerCase().includes('card') || pm.toLowerCase().includes('koko');
-          let paymentStatusHtml = '';
-          if (isOnline) {
-            if (order.isPaid) {
-              paymentStatusHtml = '<br><span style="background: #ecfdf5; color: #10b981; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 800; display: inline-block; margin-top: 4px; border: 1px solid rgba(16, 185, 129, 0.2);">✓ PAID</span>';
+          if (badge) {
+            if (pendingCount > 0) {
+              badge.textContent = pendingCount;
+              badge.style.display = 'inline-block';
             } else {
-              paymentStatusHtml = '<br><span style="background: #fef2f2; color: #ef4444; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 800; display: inline-block; margin-top: 4px; border: 1px solid rgba(239, 68, 68, 0.2);">✗ UNPAID</span>';
+              badge.style.display = 'none';
             }
           }
-          
-          // Format order time
-          const orderDate = order.createdAt ? new Date(order.createdAt) : new Date();
-          const timeStr = orderDate.toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' }) + '<br><span style="font-size:10px; color:#999;">' + orderDate.toLocaleTimeString('en-LK', { hour: '2-digit', minute: '2-digit', hour12: true }) + '</span>';
-          const orderIdDisplay = order._id ? '#' + order._id.substring(order._id.length - 6).toUpperCase() : '#N/A';
-          
-          tr.innerHTML = `
-            <td style="font-weight: 700; color: #666; font-size: 12px;">${orderIdDisplay}</td>
-            <td style="font-weight: 600;">${custFirstName}</td>
-            <td>
-              <div style="width: 120px; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: #777;" title="${itemsSummary}">
-                ${itemsSummary}
-              </div>
-            </td>
-            ${(function() {
-              const fin = window.calculateOrderFinancials(order);
-              const isProfitPositive = fin.profit >= 0;
-              return `
-                <td style="font-weight: 700; color: #1E1B29;">Rs. ${(order.totalPrice || 0).toLocaleString()}</td>
-                <td style="font-weight: 600; color: #047857; font-size: 12px;">Rs. ${fin.totalCost.toLocaleString()}</td>
-                <td>
-                  <span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 11px; background: ${isProfitPositive ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)'}; color: ${isProfitPositive ? '#10B981' : '#ef4444'};">
-                    ${isProfitPositive ? '▲' : '▼'} Rs. ${Math.abs(fin.profit).toLocaleString()}
-                    <span style="font-size: 9px; opacity: 0.85;">(${fin.margin}%)</span>
-                  </span>
-                </td>
-              `;
-            })()}
-            <td><span style="background: ${pmBg}; color: ${pmColor}; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap;">${pmLabel}</span>${paymentStatusHtml}</td>
-            <td style="font-size: 12px; white-space: nowrap;">${timeStr}</td>
-            <td><span style="background: ${order.isDelivered ? '#ecfdf5' : '#fffbeb'}; color:${order.isDelivered ? '#10b981' : '#d97706'}; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;">${order.isDelivered ? 'Delivered' : 'Processing'}</span></td>
-            <td>
-               <div style="display:flex; gap:8px; min-width: 240px;">
-                  <button class="admin-btn" style="background:rgba(108, 140, 255, 0.1); color:var(--admin-accent); padding: 6px 12px; border: 1px solid rgba(108, 140, 255, 0.2); font-size: 11px;" onclick="viewCustomerDetails('${order._id}')">Details</button>
-                  ${!order.isDelivered ? `<button class="admin-btn" style="padding: 6px 12px; font-size: 11px;" onclick="markDelivered('${order._id}')">Ship / Deliver</button>` : '<span style="color:#10b981; font-weight:bold; align-self:center; font-size: 11px; letter-spacing: 0.05em;">COMPLETED</span>'}
-                  <button class="admin-btn" style="background:rgba(255, 0, 0, 0.05); color:#ef4444; border: 1px solid rgba(255, 0, 0, 0.1); padding: 6px 12px; font-size: 11px;" onclick="deleteOrder('${order._id}')">Delete</button>
-               </div>
-            </td>
-          `;
-          ordersTable.appendChild(tr);
-        });
-      } catch (err) { 
-        console.error("fetchOrders error:", err);
-        ordersTable.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 20px; color: #ef4444;">Failed to load orders. (${err.message || 'Unknown Error'}) <button onclick="fetchOrders()" style="margin-left:10px; padding:4px 10px; border-radius:6px; cursor:pointer; background:var(--admin-sidebar-bg); color:#fff; border:none;">Retry</button></td></tr>`; 
-      }
+
+          // Store for viewing details
+          window.allOrders = orders;
+          if (typeof renderGenrubsDashboardComponents === 'function') {
+              try { renderGenrubsDashboardComponents(); } catch(e) {}
+          }
+          if (typeof window._onOrdersLoaded === 'function') {
+              try { window._onOrdersLoaded(); } catch(e) {}
+          }
+
+          renderOrdersTableRows(ordersTable, orders);
+        } catch (err) { 
+          console.error("fetchOrders error:", err);
+          if (!hasRenderedRows) {
+            ordersTable.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 20px; color: #ef4444;">Failed to load orders. (${err.message || 'Unknown Error'}) <button onclick="fetchOrders(true)" style="margin-left:10px; padding:4px 10px; border-radius:6px; cursor:pointer; background:var(--admin-sidebar-bg); color:#fff; border:none;">Retry</button></td></tr>`; 
+          }
+        } finally {
+          _fetchOrdersInflight = null;
+        }
+      })();
+
+      return _fetchOrdersInflight;
     }
 
     window.viewCustomerDetails = (orderId) => {
@@ -7778,7 +7808,7 @@
                 headers: { 'Authorization': 'Bearer ' + localStorage.getItem('userToken') }
             });
             if (res.ok) {
-              fetchOrders();
+              fetchOrders(true);
             } else {
               const errData = await res.json().catch(() => ({}));
               alert('Failed to update order: ' + (errData.message || res.status));
@@ -7795,7 +7825,7 @@
                 headers: { 'Authorization': 'Bearer ' + localStorage.getItem('userToken') }
             });
             if (res.ok) {
-                fetchOrders();
+                fetchOrders(true);
             } else {
                 const errData = await res.json().catch(() => ({}));
                 alert('Failed to delete order: ' + (errData.message || res.status));
@@ -9186,9 +9216,10 @@
 
         // Background Updates (Every 30 seconds)
         setInterval(() => {
+            if (document.visibilityState === 'hidden') return;
             fetchDashboardSummary();
             fetchOrders();
-        }, 30000);
+        }, 45000);
       } catch (err) {
         console.error("Critical Dashboard Error:", err);
       }
@@ -9470,7 +9501,7 @@
           }
 
           // Reload orders table
-          if (typeof fetchOrders === 'function') fetchOrders();
+          if (typeof fetchOrders === 'function') fetchOrders(true);
 
         } catch(e) {
           console.error('Reset error:', e);
@@ -9729,11 +9760,7 @@
       });
     })();
     
-    // Background Order Monitoring for Badge
-    if (typeof fetchOrders === 'function') {
-      fetchOrders();
-      setInterval(fetchOrders, 60000);
-    }
+    // Background Order Monitoring handled cleanly by initApp interval
 
     // Mobile Sidebar Toggle Logic
     window.addEventListener('DOMContentLoaded', () => {
