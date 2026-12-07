@@ -1476,7 +1476,7 @@
           </div>`;
       }).join('');
 
-      const fee = window._shippingFee || 450;
+      const fee = window._shippingFee ?? 450;
       $('summ-subtotal').textContent = `Rs. ${originalSubtotal.toLocaleString()}`;
       
       const discountRow = $('summ-discount-row');
@@ -1723,7 +1723,7 @@
               const itemImg = i.img || i.image || (Array.isArray(i.images) && i.images[0]) || '';
               return { product: i.id, name: i.name, qty: i.qty, price: finalPrice, image: itemImg };
             }),
-            shippingPrice: window._shippingFee || 450,
+            shippingPrice: window._shippingFee ?? 450,
             totalPrice: window.currentOrderTotal,
             paymentMethod: paymentMethod
           };
