@@ -1337,7 +1337,7 @@
       buyItNow(window.currentProductObj.id, qty, window.selectedVariantObj);
     };
 
-    function renderProduct(data) {
+    function renderProduct(data, isFinal = false) {
       if (!data || !data.length) return;
       const targetId = String(prodId || '').trim();
       const product = data.find(p => {
@@ -1348,6 +1348,16 @@
         return (p1 && p1 === targetId) || (p2 && p2 === targetId) || (pName && pName.toLowerCase() === targetId.toLowerCase());
       });
       if (!product) {
+        if (!isFinal) {
+          if (!document.querySelector('.product-stage')) {
+            document.getElementById('pd-frame').innerHTML = `
+              <div style="text-align:center; padding: 100px 20px;">
+                <p style="color: #666; font-size: 14px; font-family: 'DM Sans', sans-serif;">Loading product...</p>
+              </div>
+            `;
+          }
+          return;
+        }
         document.getElementById('pd-frame').innerHTML = `
           <div style="text-align:center; padding: 100px 20px;">
             <h2 style="font-family: 'DM Sans', sans-serif; font-size: 26px; font-weight:700; margin-bottom: 16px; color:#222;">Product Not Found</h2>
@@ -1760,9 +1770,9 @@
               const idx = window.productsData.findIndex(p => p.id === dbProd.id);
               if (idx !== -1) window.productsData[idx] = dbProd;
               else window.productsData.unshift(dbProd);
-              renderProduct(window.productsData);
+              renderProduct(window.productsData, true);
             } else {
-              renderProduct([dbProd]);
+              renderProduct([dbProd], true);
             }
           }
         })
