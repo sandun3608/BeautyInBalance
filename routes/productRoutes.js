@@ -192,6 +192,159 @@ router.get('/image-proxy', protect, adminOnly, async (req, res) => {
     }
 });
 
+// @route   POST /api/products/bulk-update
+// @desc    Bulk adjust selling prices (increase/decrease by % or Rs.) or bulk set discount % for selected products
+router.post('/bulk-update', protect, adminOnly, async (req, res) => {
+    try {
+        const rawIds = Array.isArray(req.body.productIds)
+            ? [...new Set(req.body.productIds.map(id => String(id || '').trim()).filter(Boolean))]
+            : [];
+
+        if (rawIds.length === 0) {
+            return res.status(400).json({ message: 'No products selected for bulk update.' });
+        }
+
+        const action = String(req.body.action || '').trim().toLowerCase();
+        if (!['price', 'discount'].includes(action)) {
+            return res.status(400).json({ message: 'Invalid bulk action. Expected "price" or "discount".' });
+        }
+
+        const computeAdjustedPrice = (currentPrice, direction, mode, val) => {
+            const base = Number(currentPrice) || 0;
+            if (base <= 0) return 0;
+            let next = base;
+            if (mode === 'amount') {
+                next = direction === 'decrease' ? (base - val) : (base + val);
+            } else {
+                const factor = direction === 'decrease' ? (1 - val / 100) : (1 + val / 100);
+                next = base * factor;
+            }
+            return Math.max(0, Math.round(next));
+        };
+
+        let direction = 'increase';
+        let mode = 'percent';
+        let priceVal = 0;
+        let discountVal = 0;
+
+        if (action === 'price') {
+            direction = String(req.body.direction || 'increase').toLowerCase() === 'decrease' ? 'decrease' : 'increase';
+            mode = String(req.body.mode || 'percent').toLowerCase() === 'amount' ? 'amount' : 'percent';
+            priceVal = Number(req.body.value);
+            if (!Number.isFinite(priceVal) || priceVal <= 0) {
+                return res.status(400).json({ message: 'Please provide a valid positive value for price adjustment.' });
+            }
+            if (direction === 'decrease' && mode === 'percent' && priceVal >= 100) {
+                return res.status(400).json({ message: 'Percentage price decrease must be less than 100%.' });
+            }
+        } else {
+            discountVal = Number(req.body.discount);
+            if (!Number.isFinite(discountVal) || discountVal < 0 || discountVal > 100) {
+                return res.status(400).json({ message: 'Discount percentage must be between 0 and 100.' });
+            }
+            discountVal = Math.round(discountVal * 100) / 100;
+        }
+
+        // Keep in-memory extracted_products fallback updated
+        const idSet = new Set(rawIds);
+        try {
+            const local = require('../extracted_products');
+            if (Array.isArray(local)) {
+                local.forEach(item => {
+                    const match = (item.id && idSet.has(String(item.id))) || (item._id && idSet.has(String(item._id)));
+                    if (!match) return;
+                    if (action === 'price') {
+                        if (Number(item.price) > 0) {
+                            item.price = computeAdjustedPrice(item.price, direction, mode, priceVal);
+                        }
+                        if (Array.isArray(item.variants)) {
+                            item.variants = item.variants.map(v => ({
+                                ...v,
+                                price: Number(v.price) > 0 ? computeAdjustedPrice(v.price, direction, mode, priceVal) : (Number(v.price) || 0)
+                            }));
+                        }
+                    } else {
+                        item.discount = discountVal;
+                    }
+                });
+            }
+        } catch (e) {}
+
+        if (mongoose.connection.readyState !== 1) {
+            return res.status(503).json({ message: 'Database is not connected. Please try again in a moment.' });
+        }
+
+        const objectIds = rawIds
+            .filter(id => mongoose.Types.ObjectId.isValid(id))
+            .map(id => new mongoose.Types.ObjectId(id));
+
+        const orFilters = [{ id: { $in: rawIds } }];
+        if (objectIds.length > 0) {
+            orFilters.push({ _id: { $in: objectIds } });
+        }
+
+        if (action === 'discount') {
+            const result = await Product.updateMany(
+                { $or: orFilters },
+                { $set: { discount: discountVal } }
+            );
+            const updatedDocs = await Product.find({ $or: orFilters });
+            return res.json({
+                message: `Updated discount to ${discountVal}% for ${updatedDocs.length} product(s).`,
+                updatedCount: updatedDocs.length,
+                matchedCount: result.matchedCount ?? updatedDocs.length,
+                products: updatedDocs
+            });
+        }
+
+        // action === 'price'
+        const docs = await Product.find({ $or: orFilters });
+        if (docs.length === 0) {
+            return res.status(404).json({ message: 'None of the selected products were found in the database.' });
+        }
+
+        const bulkOps = docs.map(doc => {
+            const nextPrice = Number(doc.price) > 0
+                ? computeAdjustedPrice(doc.price, direction, mode, priceVal)
+                : (Number(doc.price) || 0);
+
+            const setPayload = { price: nextPrice };
+
+            if (Array.isArray(doc.variants) && doc.variants.length > 0) {
+                setPayload.variants = doc.variants.map(v => {
+                    const plain = typeof v.toObject === 'function' ? v.toObject() : { ...v };
+                    return {
+                        ...plain,
+                        price: Number(plain.price) > 0
+                            ? computeAdjustedPrice(plain.price, direction, mode, priceVal)
+                            : (Number(plain.price) || 0)
+                    };
+                });
+            }
+
+            return {
+                updateOne: {
+                    filter: { _id: doc._id },
+                    update: { $set: setPayload }
+                }
+            };
+        });
+
+        await Product.bulkWrite(bulkOps);
+        const updatedDocs = await Product.find({ _id: { $in: docs.map(d => d._id) } });
+
+        const label = mode === 'amount' ? `Rs. ${priceVal}` : `${priceVal}%`;
+        return res.json({
+            message: `Successfully ${direction === 'decrease' ? 'decreased' : 'increased'} price by ${label} for ${updatedDocs.length} product(s).`,
+            updatedCount: updatedDocs.length,
+            products: updatedDocs
+        });
+    } catch (err) {
+        console.error('❌ BULK UPDATE PRODUCTS ERROR:', err.message);
+        return res.status(500).json({ message: 'Bulk update failed: ' + err.message });
+    }
+});
+
 // @route   GET /api/products/:id
 router.get('/:id', async (req, res) => {
     try {

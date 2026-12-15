@@ -1360,7 +1360,20 @@
         flex-direction: column !important;
         align-items: stretch !important;
       }
-      #tab-inventory #inventory-search {
+      #tab-inventory #inventory-search,
+      #tab-inventory #inventory-brand-filter {
+        width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #tab-inventory #inventory-bulk-grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+      }
+      #tab-inventory .inv-bulk-controls-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+      }
+      #tab-inventory .inv-bulk-controls-row > * {
         width: 100% !important;
         box-sizing: border-box !important;
       }
@@ -1804,6 +1817,13 @@
         background: #F4F1F9 !important;
         transform: translateY(-1px) !important;
     }
+    .admin-table tbody tr.inv-row-selected {
+        background: #F3ECFF !important;
+        box-shadow: 0 2px 10px rgba(108, 56, 165, 0.12) !important;
+    }
+    .admin-table tbody tr.inv-row-selected:hover {
+        background: #EDE3FF !important;
+    }
     .admin-table td {
         padding: 14px !important;
         border: none !important;
@@ -2242,9 +2262,13 @@
           <!-- INVENTORY TAB -->
           <div id="tab-inventory" class="admin-content">
             <div class="admin-section">
-              <div class="admin-sec-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; flex-wrap: wrap; gap: 15px;">
+              <div class="admin-sec-head" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap: wrap; gap: 15px;">
                 <h3>Product Collection</h3>
-                <div style="display: flex; gap: 15px; flex-grow: 1; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
+                <div style="display: flex; gap: 12px; flex-grow: 1; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
+                    <!-- Inventory Brand Filter -->
+                    <select id="inventory-brand-filter" onchange="window.renderInventory()" style="padding: 10px 14px; border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; font-size: 13px; font-family: var(--font-main); font-weight: 600; outline: none; min-width: 150px; cursor: pointer;">
+                      <option value="">All Brands</option>
+                    </select>
                     <!-- Inventory Search Bar -->
                     <div style="position: relative; display: flex; align-items: center;">
                       <input type="text" id="inventory-search" placeholder="Search products..." style="padding: 10px 16px 10px 36px; border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; font-size: 13px; font-family: var(--font-main); outline: none; width: 220px; transition: all 0.3s;" oninput="window.renderInventory()">
@@ -2260,9 +2284,67 @@
                     </button>
                 </div>
               </div>
+
+              <!-- BULK PRICE & DISCOUNT ACTION PANEL -->
+              <div id="inventory-bulk-panel" style="background: linear-gradient(135deg, #FAF8FF 0%, #FFFFFF 100%); border: 1.5px solid #E5DDF5; border-radius: 18px; padding: 18px 20px; margin-bottom: 22px; box-shadow: 0 4px 16px rgba(108, 56, 165, 0.05); transition: border-color 0.2s, box-shadow 0.2s;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid #EFEAF8;">
+                  <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <span id="inv-selected-badge" style="display: inline-flex; align-items: center; gap: 6px; background: #EDE5FF; color: #5B21B6; font-weight: 800; font-size: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(108,56,165,0.2);">
+                      0 Products Selected
+                    </span>
+                    <span style="font-size: 12.5px; color: #6E6882;">Select products from the table below to update prices or discounts together.</span>
+                  </div>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" onclick="window.toggleSelectAllInventory(true)" style="background: #F4F1FA; color: #4C1D95; border: 1px solid #DDD4F0; padding: 7px 13px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer;">Select All Visible</button>
+                    <button type="button" onclick="window.clearInventorySelection()" style="background: #fff; color: #6B7280; border: 1px solid #E5E7EB; padding: 7px 13px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer;">Clear Selection</button>
+                  </div>
+                </div>
+
+                <div id="inventory-bulk-grid" style="display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px;">
+                  <!-- Bulk Price Adjustment Card -->
+                  <div style="background: #FFFFFF; border: 1px solid #ECE7F6; border-radius: 14px; padding: 14px 16px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px;">
+                      <div style="font-size: 13px; font-weight: 800; color: #1E1B29;">💰 Bulk Price Increase / Decrease</div>
+                      <span style="font-size: 11px; color: #7E7890; font-weight: 600;">Updates base &amp; variants</span>
+                    </div>
+                    <div class="inv-bulk-controls-row" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                      <select id="bulk-price-direction" style="padding: 9px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; min-width: 130px;">
+                        <option value="increase">📈 Increase (+)</option>
+                        <option value="decrease">📉 Decrease (-)</option>
+                      </select>
+                      <select id="bulk-price-mode" style="padding: 9px 10px; border-radius: 10px; font-size: 12.5px; font-weight: 700; cursor: pointer; min-width: 96px;">
+                        <option value="percent">% Percent</option>
+                        <option value="amount">Rs. Fixed</option>
+                      </select>
+                      <input type="number" id="bulk-price-value" min="0.01" step="any" placeholder="e.g. 20" style="padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; width: 95px; flex: 1; min-width: 85px;">
+                      <button type="button" id="btn-apply-bulk-price" class="admin-btn" onclick="window.applyBulkInventoryPrice()" style="background: linear-gradient(135deg, #6C38A5 0%, #8B5CF6 100%); color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 700; border: none; white-space: nowrap;">
+                        Apply Price
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Bulk Discount Card -->
+                  <div style="background: #FFFFFF; border: 1px solid #ECE7F6; border-radius: 14px; padding: 14px 16px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px;">
+                      <div style="font-size: 13px; font-weight: 800; color: #1E1B29;">🏷️ Bulk Discount (%)</div>
+                      <span style="font-size: 11px; color: #7E7890; font-weight: 600;">0% – 100%</span>
+                    </div>
+                    <div class="inv-bulk-controls-row" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                      <input type="number" id="bulk-discount-value" min="0" max="100" step="any" placeholder="e.g. 20 (%)" style="padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; flex: 1; min-width: 95px;">
+                      <button type="button" id="btn-apply-bulk-discount" class="admin-btn" onclick="window.applyBulkInventoryDiscount()" style="background: linear-gradient(135deg, #D97706 0%, #F59E0B 100%); color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 700; border: none; white-space: nowrap;">
+                        Apply Discount
+                      </button>
+                      <button type="button" id="btn-clear-bulk-discount" onclick="window.applyBulkInventoryDiscount(0)" title="Remove discount from selected products" style="background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; padding: 9px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                        0% Reset
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div class="admin-table-wrap">
                 <table class="admin-table">
-                  <thead><tr><th>Showcase</th><th>Identity</th><th style="width: 130px;">Brand</th><th style="width: 130px;">Sub Category</th><th style="width: 110px;">Selling Price</th><th style="width: 110px;">Cost Price</th><th style="width: 70px;">Disc.</th><th style="width: 70px;">Stock</th><th style="width: 140px;">Manage</th></tr></thead>
+                  <thead><tr><th style="width: 42px; text-align: center;"><input type="checkbox" id="inventory-select-all-cb" title="Select or deselect all visible products" onchange="window.toggleSelectAllInventory(this.checked)" style="width: 17px; height: 17px; accent-color: #6C38A5; cursor: pointer;"></th><th>Showcase</th><th>Identity</th><th style="width: 130px;">Brand</th><th style="width: 130px;">Sub Category</th><th style="width: 120px;">Selling Price</th><th style="width: 110px;">Cost Price</th><th style="width: 75px;">Disc.</th><th style="width: 70px;">Stock</th><th style="width: 140px;">Manage</th></tr></thead>
                   <tbody id="inventory-table"></tbody>
                 </table>
               </div>
@@ -6972,32 +7054,414 @@
         { _id: 'FALLBACK4', name: 'Alpha Arbutin 2% + HA', cat: 'ordinary', price: 4800, stock: 45, discount: 0, img: 'the ordinary/Alpha arbutin (30ml)  Rs.4800.png' }
     ];
 
+    window.selectedInventoryIds = window.selectedInventoryIds || new Set();
+
+    function getInventoryProductId(prod) {
+      return String((prod && (prod._id || prod.id)) || '');
+    }
+
+    function getAllInventorySourceProducts() {
+      return (window.productsData && window.productsData.length > 0) ? window.productsData : fallbackProducts;
+    }
+
+    function syncInventoryBrandFilterOptions(allData) {
+      const brandSelect = document.getElementById('inventory-brand-filter');
+      if (!brandSelect) return;
+      const prevVal = brandSelect.value;
+      const brands = [...new Set(
+        (allData || [])
+          .map(p => String(p.cat || '').trim())
+          .filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b));
+
+      const optionsHtml = ['<option value="">All Brands</option>']
+        .concat(brands.map(b => {
+          const escaped = b.replace(/"/g, '&quot;');
+          const selected = prevVal && prevVal.toLowerCase() === b.toLowerCase() ? ' selected' : '';
+          return `<option value="${escaped}"${selected}>${b.toUpperCase()}</option>`;
+        }))
+        .join('');
+      brandSelect.innerHTML = optionsHtml;
+    }
+
+    function getFilteredInventoryProducts() {
+      let data = getAllInventorySourceProducts();
+
+      // Prune stale IDs if productsData is loaded and an item was deleted
+      if (window.productsData && window.productsData.length > 0 && window.selectedInventoryIds.size > 0) {
+        const validSet = new Set(window.productsData.map(getInventoryProductId).filter(Boolean));
+        Array.from(window.selectedInventoryIds).forEach(id => {
+          if (!validSet.has(id)) window.selectedInventoryIds.delete(id);
+        });
+      }
+
+      const brandSelect = document.getElementById('inventory-brand-filter');
+      if (brandSelect && brandSelect.value) {
+        const targetBrand = brandSelect.value.toLowerCase().trim();
+        data = data.filter(prod => String(prod.cat || '').toLowerCase().trim() === targetBrand);
+      }
+
+      const searchInput = document.getElementById('inventory-search');
+      if (searchInput) {
+        const query = searchInput.value.toLowerCase().trim();
+        if (query) {
+          data = data.filter(prod => {
+            const name = (prod.name || '').toLowerCase();
+            const id = String(prod._id || prod.id || '').toLowerCase();
+            const brand = (prod.cat || '').toLowerCase();
+            const subcat = (prod.filter || '').toLowerCase();
+            return name.includes(query) || id.includes(query) || brand.includes(query) || subcat.includes(query);
+          });
+        }
+      }
+      return data;
+    }
+
+    function updateInventoryBulkBarState(visibleData) {
+      const list = Array.isArray(visibleData) ? visibleData : getFilteredInventoryProducts();
+      const totalSelected = window.selectedInventoryIds.size;
+
+      const badge = document.getElementById('inv-selected-badge');
+      if (badge) {
+        badge.textContent = `${totalSelected} Product${totalSelected === 1 ? '' : 's'} Selected`;
+        if (totalSelected > 0) {
+          badge.style.background = 'linear-gradient(135deg, #6C38A5 0%, #8B5CF6 100%)';
+          badge.style.color = '#FFFFFF';
+          badge.style.borderColor = 'transparent';
+        } else {
+          badge.style.background = '#EDE5FF';
+          badge.style.color = '#5B21B6';
+          badge.style.borderColor = 'rgba(108,56,165,0.2)';
+        }
+      }
+
+      const panel = document.getElementById('inventory-bulk-panel');
+      if (panel) {
+        panel.style.borderColor = totalSelected > 0 ? '#8B5CF6' : '#E5DDF5';
+        panel.style.boxShadow = totalSelected > 0
+          ? '0 8px 24px rgba(108, 56, 165, 0.14)'
+          : '0 4px 16px rgba(108, 56, 165, 0.05)';
+      }
+
+      const selectAllCb = document.getElementById('inventory-select-all-cb');
+      if (selectAllCb) {
+        if (list.length === 0) {
+          selectAllCb.checked = false;
+          selectAllCb.indeterminate = false;
+        } else {
+          let visibleSelected = 0;
+          list.forEach(p => {
+            const pid = getInventoryProductId(p);
+            if (pid && window.selectedInventoryIds.has(pid)) visibleSelected++;
+          });
+          selectAllCb.checked = visibleSelected === list.length;
+          selectAllCb.indeterminate = visibleSelected > 0 && visibleSelected < list.length;
+        }
+      }
+    }
+
+    window.toggleSelectAllInventory = function(shouldSelect) {
+      const visible = getFilteredInventoryProducts();
+      visible.forEach(prod => {
+        const pid = getInventoryProductId(prod);
+        if (!pid) return;
+        if (shouldSelect) window.selectedInventoryIds.add(pid);
+        else window.selectedInventoryIds.delete(pid);
+      });
+
+      const tableBody = document.getElementById('inventory-table');
+      if (tableBody) {
+        tableBody.querySelectorAll('tr[data-pid]').forEach(tr => {
+          const pid = tr.getAttribute('data-pid');
+          const checked = Boolean(pid && window.selectedInventoryIds.has(pid));
+          tr.classList.toggle('inv-row-selected', checked);
+          const cb = tr.querySelector('.inv-row-cb');
+          if (cb) cb.checked = checked;
+        });
+      }
+      updateInventoryBulkBarState(visible);
+    };
+
+    window.clearInventorySelection = function() {
+      window.selectedInventoryIds.clear();
+      const tableBody = document.getElementById('inventory-table');
+      if (tableBody) {
+        tableBody.querySelectorAll('tr[data-pid]').forEach(tr => {
+          tr.classList.remove('inv-row-selected');
+          const cb = tr.querySelector('.inv-row-cb');
+          if (cb) cb.checked = false;
+        });
+      }
+      updateInventoryBulkBarState(getFilteredInventoryProducts());
+    };
+
+    function computeBulkAdjustedPrice(currentPrice, direction, mode, val) {
+      const base = Number(currentPrice) || 0;
+      if (base <= 0) return 0;
+      const next = mode === 'amount'
+        ? (direction === 'decrease' ? (base - val) : (base + val))
+        : (base * (direction === 'decrease' ? (1 - val / 100) : (1 + val / 100)));
+      return Math.max(0, Math.round(next));
+    }
+
+    function getDisplaySellingPrice(prod) {
+      if (Number(prod.price) > 0) return Number(prod.price);
+      if (Array.isArray(prod.variants) && prod.variants.length > 0) {
+        const vp = prod.variants.find(v => Number(v.price) > 0);
+        return vp ? Number(vp.price) : 0;
+      }
+      return 0;
+    }
+
+    async function executeBulkInventoryRequest(payload, buildFallbackPatch, triggerBtn, originalBtnText) {
+      const token = localStorage.getItem('userToken') || localStorage.getItem('token') || localStorage.getItem('adminToken');
+      if (!token) {
+        alert('Session expired. Please log in again.');
+        window.location.href = 'login.html';
+        return;
+      }
+
+      const apiBase = window.BASE_URL || (typeof BASE_URL !== 'undefined' ? BASE_URL : '/api');
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.textContent = 'Updating...';
+      }
+
+      try {
+        const res = await fetch(`${apiBase}/products/bulk-update`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.status === 401) {
+          localStorage.clear();
+          window.location.href = 'login.html';
+          return;
+        }
+
+        let usedFallback = false;
+        let serverMessage = '';
+
+        if (res.status === 404) {
+          // Fallback to per-product PUT /products/:id if server hasn't deployed POST /bulk-update yet
+          usedFallback = true;
+          const allProducts = getAllInventorySourceProducts();
+          const selectedSet = new Set(payload.productIds.map(String));
+          const targets = allProducts.filter(p => selectedSet.has(getInventoryProductId(p)));
+
+          const batchSize = 5;
+          for (let i = 0; i < targets.length; i += batchSize) {
+            const slice = targets.slice(i, i + batchSize);
+            await Promise.all(slice.map(async prod => {
+              const pid = getInventoryProductId(prod);
+              const patch = buildFallbackPatch(prod);
+              const putRes = await fetch(`${apiBase}/products/${encodeURIComponent(pid)}`, {
+                method: 'PUT',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify(patch)
+              });
+              if (!putRes.ok) {
+                throw new Error(`Failed updating ${prod.name || pid} (${putRes.status})`);
+              }
+            }));
+          }
+          serverMessage = `Updated ${targets.length} selected product(s) successfully!`;
+        } else if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.message || `Server error (${res.status})`);
+        } else {
+          const data = await res.json();
+          serverMessage = data.message || `Updated ${payload.productIds.length} product(s) successfully!`;
+        }
+
+        // Immediately reflect changes in window.productsData & localStorage cache
+        if (Array.isArray(window.productsData)) {
+          const selectedSet = new Set(payload.productIds.map(String));
+          window.productsData = window.productsData.map(prod => {
+            const pid = getInventoryProductId(prod);
+            if (!selectedSet.has(pid)) return prod;
+            return { ...prod, ...buildFallbackPatch(prod) };
+          });
+          try {
+            localStorage.setItem('koko_products_cache', JSON.stringify(window.productsData));
+            localStorage.setItem('last_product_update', String(Date.now()));
+          } catch (e) {}
+        }
+
+        renderInventory();
+        if (typeof showToast === 'function') {
+          showToast('✅ ' + serverMessage);
+        }
+
+        // Sync fresh data from DB in background
+        if (!usedFallback && typeof fetchDatabaseProducts === 'function') {
+          fetchDatabaseProducts().then(() => renderInventory()).catch(() => {});
+        } else if (usedFallback && typeof fetchDatabaseProducts === 'function') {
+          fetchDatabaseProducts().then(() => renderInventory()).catch(() => {});
+        }
+      } catch (err) {
+        console.error('Bulk inventory update failed:', err);
+        alert('❌ Bulk update failed: ' + (err.message || 'Could not reach server.'));
+      } finally {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.textContent = originalBtnText;
+        }
+      }
+    }
+
+    window.applyBulkInventoryPrice = async function() {
+      const selectedIds = Array.from(window.selectedInventoryIds);
+      if (selectedIds.length === 0) {
+        alert('Please select at least one product from the inventory table first.');
+        return;
+      }
+
+      const dirEl = document.getElementById('bulk-price-direction');
+      const modeEl = document.getElementById('bulk-price-mode');
+      const valEl = document.getElementById('bulk-price-value');
+      const btn = document.getElementById('btn-apply-bulk-price');
+
+      const direction = (dirEl && dirEl.value === 'decrease') ? 'decrease' : 'increase';
+      const mode = (modeEl && modeEl.value === 'amount') ? 'amount' : 'percent';
+      const val = parseFloat(valEl ? valEl.value : '');
+
+      if (!Number.isFinite(val) || val <= 0) {
+        alert('Please enter a valid positive number (e.g. 20).');
+        if (valEl) valEl.focus();
+        return;
+      }
+      if (direction === 'decrease' && mode === 'percent' && val >= 100) {
+        alert('Percentage price decrease must be less than 100%.');
+        if (valEl) valEl.focus();
+        return;
+      }
+
+      const allProducts = getAllInventorySourceProducts();
+      const selectedSet = new Set(selectedIds);
+      const selectedProducts = allProducts.filter(p => selectedSet.has(getInventoryProductId(p)));
+
+      const changeLabel = `${direction === 'decrease' ? '-' : '+'}${mode === 'amount' ? 'Rs. ' + val.toLocaleString() : val + '%'}`;
+      const previewLines = selectedProducts.slice(0, 5).map(p => {
+        const before = getDisplaySellingPrice(p);
+        const after = computeBulkAdjustedPrice(before, direction, mode, val);
+        return `• ${p.name}: Rs. ${before.toLocaleString()} → Rs. ${after.toLocaleString()}`;
+      });
+      if (selectedProducts.length > 5) {
+        previewLines.push(`...and ${selectedProducts.length - 5} more product(s)`);
+      }
+
+      const confirmed = confirm(
+        `${direction === 'decrease' ? 'Decrease' : 'Increase'} selling price by ${changeLabel} for ${selectedProducts.length} selected product(s)?\n\n` +
+        previewLines.join('\n')
+      );
+      if (!confirmed) return;
+
+      const buildPatch = (prod) => {
+        const patch = {
+          price: Number(prod.price) > 0
+            ? computeBulkAdjustedPrice(prod.price, direction, mode, val)
+            : (Number(prod.price) || 0)
+        };
+        if (Array.isArray(prod.variants) && prod.variants.length > 0) {
+          patch.variants = prod.variants.map(v => ({
+            ...v,
+            price: Number(v.price) > 0
+              ? computeBulkAdjustedPrice(v.price, direction, mode, val)
+              : (Number(v.price) || 0)
+          }));
+        }
+        return patch;
+      };
+
+      await executeBulkInventoryRequest(
+        {
+          productIds: selectedIds,
+          action: 'price',
+          direction,
+          mode,
+          value: val
+        },
+        buildPatch,
+        btn,
+        'Apply Price'
+      );
+    };
+
+    window.applyBulkInventoryDiscount = async function(overrideDiscount) {
+      const selectedIds = Array.from(window.selectedInventoryIds);
+      if (selectedIds.length === 0) {
+        alert('Please select at least one product from the inventory table first.');
+        return;
+      }
+
+      const discEl = document.getElementById('bulk-discount-value');
+      const isReset = overrideDiscount !== undefined && overrideDiscount !== null;
+      const rawVal = isReset ? Number(overrideDiscount) : parseFloat(discEl ? discEl.value : '');
+
+      if (!Number.isFinite(rawVal) || rawVal < 0 || rawVal > 100) {
+        alert('Please enter a valid discount percentage between 0 and 100 (e.g. 20).');
+        if (discEl && !isReset) discEl.focus();
+        return;
+      }
+
+      const discVal = Math.round(rawVal * 100) / 100;
+      const allProducts = getAllInventorySourceProducts();
+      const selectedSet = new Set(selectedIds);
+      const selectedProducts = allProducts.filter(p => selectedSet.has(getInventoryProductId(p)));
+
+      const previewLines = selectedProducts.slice(0, 5).map(p => {
+        const base = getDisplaySellingPrice(p);
+        const afterDisc = discVal > 0 ? Math.round(base * (1 - discVal / 100)) : base;
+        return `• ${p.name}: ${p.discount || 0}% → ${discVal}% (Rs. ${afterDisc.toLocaleString()})`;
+      });
+      if (selectedProducts.length > 5) {
+        previewLines.push(`...and ${selectedProducts.length - 5} more product(s)`);
+      }
+
+      const promptMsg = discVal === 0
+        ? `Remove discount (set to 0%) for ${selectedProducts.length} selected product(s)?\n\n${previewLines.join('\n')}`
+        : `Apply ${discVal}% discount to ${selectedProducts.length} selected product(s)?\n\n${previewLines.join('\n')}`;
+
+      if (!confirm(promptMsg)) return;
+
+      const btn = isReset
+        ? document.getElementById('btn-clear-bulk-discount')
+        : document.getElementById('btn-apply-bulk-discount');
+      const btnText = isReset ? '0% Reset' : 'Apply Discount';
+
+      await executeBulkInventoryRequest(
+        {
+          productIds: selectedIds,
+          action: 'discount',
+          discount: discVal
+        },
+        () => ({ discount: discVal }),
+        btn,
+        btnText
+      );
+    };
+
     function renderInventory() {
       try {
         const tableBody = document.getElementById('inventory-table');
         if (!tableBody) return;
         
-        // Safety Fallback Logic: Prioritize DB data, then hardcoded fallbacks
-        let data = (window.productsData && window.productsData.length > 0) ? window.productsData : fallbackProducts;
-        
-        // Filter based on search query if input exists
-        const searchInput = document.getElementById('inventory-search');
-        if (searchInput) {
-            const query = searchInput.value.toLowerCase().trim();
-            if (query) {
-                data = data.filter(prod => {
-                    const name = (prod.name || '').toLowerCase();
-                    const id = (prod._id || prod.id || '').toLowerCase();
-                    const brand = (prod.cat || '').toLowerCase();
-                    const subcat = (prod.filter || '').toLowerCase();
-                    return name.includes(query) || id.includes(query) || brand.includes(query) || subcat.includes(query);
-                });
-            }
-        }
+        const allData = getAllInventorySourceProducts();
+        syncInventoryBrandFilterOptions(allData);
+        const data = getFilteredInventoryProducts();
         
         // If still empty and DB is supposed to be loaded, show a message
         if (data.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 40px; color: var(--admin-muted);">No products found in the collection.</td></tr>';
+            tableBody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding: 40px; color: var(--admin-muted);">No products found in the collection.</td></tr>';
+            updateInventoryBulkBarState([]);
             return;
         }
 
@@ -7005,12 +7469,24 @@
         
         data.forEach(prod => {
           const tr = document.createElement('tr');
-          const pId = String(prod._id || prod.id || '');
+          const pId = getInventoryProductId(prod);
+          const isSelected = Boolean(pId && window.selectedInventoryIds.has(pId));
+          if (pId) tr.setAttribute('data-pid', pId);
+          if (isSelected) tr.classList.add('inv-row-selected');
           
           // Safety for image path
           const imagePath = prod.img || (prod.images && prod.images.length > 0 ? prod.images[0] : 'images/placeholder.png');
+          const usingVariantFallbackPrice = Array.isArray(prod.variants) && prod.variants.length > 0 && (!prod.price || prod.price === 0);
+          const displayBasePrice = usingVariantFallbackPrice ? Number(prod.variants[0].price || 0) : Number(prod.price || 0);
+          const discPct = Number(prod.discount || 0);
+          const discountedPrice = (discPct > 0 && displayBasePrice > 0)
+            ? Math.round(displayBasePrice * (1 - discPct / 100))
+            : displayBasePrice;
 
           tr.innerHTML = `
+            <td data-label="Select" style="text-align: center; width: 42px;">
+              <input type="checkbox" class="inv-row-cb" ${isSelected ? 'checked' : ''} style="width: 17px; height: 17px; accent-color: #6C38A5; cursor: pointer;">
+            </td>
             <td data-label="Showcase"><img src="${imagePath}" class="prod-thumb" onerror="this.onerror=null; this.src='images/placeholder.png';"></td>
             <td data-label="Identity" style="font-weight: 500;">
               <div>${prod.name || 'Unnamed Product'}</div>
@@ -7024,10 +7500,9 @@
             <td data-label="Brand" style="text-transform: capitalize; color: var(--gold);">${prod.cat || 'Uncategorized'}</td>
             <td data-label="Sub Category" style="text-transform: capitalize; color: var(--admin-text); font-weight: 500;">${prod.filter || 'None'}</td>
             <td data-label="Selling Price" style="font-weight: 700; color: #1E1B29;">
-              ${(Array.isArray(prod.variants) && prod.variants.length > 0 && (!prod.price || prod.price === 0)) ?
-                `Rs. ${Number(prod.variants[0].price || 0).toLocaleString()} <span style="font-size: 10px; color: #888; font-weight: 400; display: block;">(from variant)</span>` :
-                `Rs. ${(prod.price || 0).toLocaleString()}`
-              }
+              Rs. ${displayBasePrice.toLocaleString()}
+              ${usingVariantFallbackPrice ? `<span style="font-size: 10px; color: #888; font-weight: 400; display: block;">(from variant)</span>` : ''}
+              ${(discPct > 0 && displayBasePrice > 0) ? `<span style="font-size: 10.5px; color: #7C3AED; font-weight: 700; display: block; margin-top: 2px;">After Disc: Rs. ${discountedPrice.toLocaleString()}</span>` : ''}
             </td>
             <td data-label="Cost Price" style="font-weight: 600; color: #047857;">
               Rs. ${Number(prod.cost || 0).toLocaleString()}
@@ -7036,7 +7511,11 @@
                   ${(prod.price - prod.cost) >= 0 ? '+' : ''}Rs. ${(prod.price - prod.cost).toLocaleString()}
                 </div>` : ''}
             </td>
-            <td data-label="Disc." style="text-align: center;">${prod.discount || 0}%</td>
+            <td data-label="Disc." style="text-align: center;">
+              ${discPct > 0
+                ? `<span style="display: inline-block; background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; font-weight: 800; font-size: 11.5px; padding: 3px 8px; border-radius: 999px;">-${discPct}%</span>`
+                : `<span style="color: #9CA3AF; font-weight: 600;">0%</span>`}
+            </td>
             <td data-label="Stock" style="text-align: center;"><span style="color: ${(prod.stock || 0) < 10 ? '#d32f2f' : '#4caf50'}; font-weight: 700;">${prod.stock || 0}</span></td>
             <td data-label="Manage">
               <div style="display: flex; gap: 8px;">
@@ -7045,8 +7524,21 @@
               </div>
             </td>
           `;
+
+          const cb = tr.querySelector('.inv-row-cb');
+          if (cb) {
+            cb.addEventListener('change', (ev) => {
+              if (!pId) return;
+              if (ev.target.checked) window.selectedInventoryIds.add(pId);
+              else window.selectedInventoryIds.delete(pId);
+              tr.classList.toggle('inv-row-selected', ev.target.checked);
+              updateInventoryBulkBarState(data);
+            });
+          }
+
           tableBody.appendChild(tr);
         });
+        updateInventoryBulkBarState(data);
         console.log("✅ Inventory Rendered:", data.length, "items");
       } catch (err) {
         console.error("Critical Error in renderInventory:", err);
