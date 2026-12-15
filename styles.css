@@ -12554,6 +12554,66 @@ body.bib-xmas-season .offer-badge::after {
 
 /* 4. Normal Clean Discount Price Display (No Border/Ticket/Animation Around Price) */
 
+/* 4b. Fluffy Christmas Snow Cap on Buy Now / Product Action Buttons */
+body.bib-xmas-season .product-page-buy-btn:not(:disabled),
+body.bib-xmas-season .fp-buy-it-now-btn:not(:disabled),
+body.bib-xmas-season .fg-buy-now:not(:disabled),
+body.bib-xmas-season .buy-now-btn:not(:disabled),
+body.bib-xmas-season .btn-buy-animated:not(:disabled):not(.is-sold-out-btn),
+body.bib-xmas-season .shop-card-btn:not(:disabled):not(.is-sold-out-btn),
+body.bib-xmas-season .offer-buy-btn:not(:disabled):not(.is-sold-out-btn),
+body.bib-xmas-season .offer-add-cart-btn:not(:disabled):not(.is-sold-out-btn),
+body.bib-xmas-season .rec-add-btn:not(:disabled):not(.is-sold-out-btn) {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+body.bib-xmas-season .hap-card .btn-buy-animated::before {
+  display: none !important;
+}
+
+body.bib-xmas-season .product-page-buy-btn:not(:disabled)::after,
+body.bib-xmas-season .fp-buy-it-now-btn:not(:disabled)::after,
+body.bib-xmas-season .fg-buy-now:not(:disabled)::after,
+body.bib-xmas-season .buy-now-btn:not(:disabled)::after,
+body.bib-xmas-season .btn-buy-animated:not(:disabled):not(.is-sold-out-btn)::after,
+body.bib-xmas-season .shop-card-btn:not(:disabled):not(.is-sold-out-btn)::after,
+body.bib-xmas-season .offer-buy-btn:not(:disabled):not(.is-sold-out-btn)::after,
+body.bib-xmas-season .offer-add-cart-btn:not(:disabled):not(.is-sold-out-btn)::after,
+body.bib-xmas-season .rec-add-btn:not(:disabled):not(.is-sold-out-btn)::after {
+  content: "" !important;
+  position: absolute !important;
+  top: -6px !important;
+  left: 3px !important;
+  right: 3px !important;
+  height: 13px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 18' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='snowGrad' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FFFFFF'/%3E%3Cstop offset='65%25' stop-color='%23F4FAFF'/%3E%3Cstop offset='100%25' stop-color='%23D6ECFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0,7 C10,2 22,2 32,6 C42,1 56,1 66,6 C76,2 90,2 100,6 C108,3 114,4 120,7 L120,10.5 C113,10.5 110,15.5 106,15.5 C102,15.5 100,10.5 92,10.5 C82,10.5 79,14.5 74,14.5 C69,14.5 67,10.5 56,10.5 C46,10.5 43,16.5 38,16.5 C33,16.5 31,10.5 21,10.5 C12,10.5 9,14.5 5,14.5 C2,14.5 1,10.5 0,10.5 Z' fill='url(%23snowGrad)' stroke='%23C7DFF4' stroke-width='0.8'/%3E%3C/svg%3E") !important;
+  background-repeat: repeat-x !important;
+  background-position: left top !important;
+  background-size: 112px 13px !important;
+  filter: drop-shadow(0 1px 2px rgba(70, 110, 150, 0.36)) !important;
+  pointer-events: none !important;
+  z-index: 3 !important;
+}
+
+@media (max-width: 768px) {
+  body.bib-xmas-season .product-page-buy-btn:not(:disabled)::after,
+  body.bib-xmas-season .fp-buy-it-now-btn:not(:disabled)::after,
+  body.bib-xmas-season .fg-buy-now:not(:disabled)::after,
+  body.bib-xmas-season .buy-now-btn:not(:disabled)::after,
+  body.bib-xmas-season .btn-buy-animated:not(:disabled):not(.is-sold-out-btn)::after,
+  body.bib-xmas-season .shop-card-btn:not(:disabled):not(.is-sold-out-btn)::after,
+  body.bib-xmas-season .offer-buy-btn:not(:disabled):not(.is-sold-out-btn)::after,
+  body.bib-xmas-season .offer-add-cart-btn:not(:disabled):not(.is-sold-out-btn)::after,
+  body.bib-xmas-season .rec-add-btn:not(:disabled):not(.is-sold-out-btn)::after {
+    top: -5px !important;
+    left: 2px !important;
+    right: 2px !important;
+    height: 11px !important;
+    background-size: 88px 11px !important;
+  }
+}
+
 /* 5. Image 1 Style — Festive Crimson & Swaying White Beaded Christmas Baubles */
 @keyframes bibBaubleSwaySlow {
   0%, 100% { transform: rotate(-2.2deg); }
