@@ -13,8 +13,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Category | Beauty in Balance</title>
   <link rel="icon" type="image/png" href="favicon.png">
-  <link rel="stylesheet" href="styles.css?v=463495">
-  <script src="config.js?v=21"></script>
+  <link rel="stylesheet" href="styles.css?v=463496">
+  <script src="config.js?v=22"></script>
   <style>
     /* ── PREMIUM CATEGORY OVERRIDES ── */
     :root {
@@ -613,7 +613,9 @@
         const stockNum = (p.stock !== undefined && p.stock !== null && p.stock !== '') ? Number(p.stock) : (p.inStock === false ? 0 : 1);
         const isOutOfStock = stockNum <= 0;
 
-        const discount = Number(p.discount || 0);
+        const discount = (typeof getEffectiveProductDiscount === 'function')
+          ? getEffectiveProductDiscount(p)
+          : Number(p.discount || 0);
         const discountBadge = discount > 0 ? `<span class="hap-discount-badge">${discount}% OFF</span>` : '';
         const soldOutBadge = '';
         const badgesHTML = (discountBadge || soldOutBadge) ? `<div class="product-badges">${discountBadge}${soldOutBadge}</div>` : '';
@@ -621,7 +623,7 @@
         const basePrice = Number(p.price || 0);
         const discountedPrice = discount > 0 ? Math.round(basePrice * (1 - discount / 100)) : basePrice;
         const priceHTML = discount > 0 
-            ? `<span class="original-price" style="font-size: 0.9rem; margin-right: 5px;">Rs. ${basePrice.toLocaleString()}</span> Rs. ${discountedPrice.toLocaleString()}`
+            ? `<span class="original-price" style="font-size: 0.9rem; margin-right: 5px;">Rs. ${basePrice.toLocaleString()}</span> <span class="discounted-price">Rs. ${discountedPrice.toLocaleString()}</span>`
             : `Rs. ${basePrice.toLocaleString()}`;
 
         return `
