@@ -474,17 +474,12 @@ function submitMobileSearch() {
     };
 
     function initSnowfall() {
-        try {
-            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                return;
-            }
-        } catch (e) {}
-
         if (document.getElementById('bib-xmas-snow-canvas')) return;
 
         var canvas = document.createElement('canvas');
         canvas.id = 'bib-xmas-snow-canvas';
         canvas.setAttribute('aria-hidden', 'true');
+        canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:100000;display:block;';
         document.body.appendChild(canvas);
 
         var ctx = canvas.getContext('2d');
@@ -497,27 +492,32 @@ function submitMobileSearch() {
         var rafId = null;
         var tick = 0;
 
+        function getTargetCount() {
+            return width <= 768 ? 36 : 48;
+        }
+
         function resize() {
             dpr = Math.min(window.devicePixelRatio || 1, 2);
-            width = window.innerWidth || document.documentElement.clientWidth || 1200;
-            height = window.innerHeight || document.documentElement.clientHeight || 800;
+            var vv = window.visualViewport;
+            width = Math.max(window.innerWidth || document.documentElement.clientWidth || (vv ? vv.width : 0) || 360, 320);
+            height = Math.max(window.innerHeight || document.documentElement.clientHeight || (vv ? vv.height : 0) || 640, 400);
             canvas.width = Math.floor(width * dpr);
             canvas.height = Math.floor(height * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
 
         function createFlake(randomY) {
-            var isCrystal = Math.random() < 0.34;
+            var isCrystal = Math.random() < 0.36;
             return {
                 x: Math.random() * width,
                 y: randomY ? (Math.random() * height) : (-12 - Math.random() * 40),
-                r: isCrystal ? (3.8 + Math.random() * 3.4) : (1.3 + Math.random() * 2.2),
-                vy: isCrystal ? (0.42 + Math.random() * 0.55) : (0.35 + Math.random() * 0.62),
+                r: isCrystal ? (4.4 + Math.random() * 3.6) : (1.8 + Math.random() * 2.3),
+                vy: isCrystal ? (0.48 + Math.random() * 0.58) : (0.4 + Math.random() * 0.65),
                 vx: (Math.random() - 0.5) * 0.32,
                 swayAmp: 0.28 + Math.random() * 0.55,
                 swaySpeed: 0.008 + Math.random() * 0.014,
                 phase: Math.random() * Math.PI * 2,
-                alpha: isCrystal ? (0.34 + Math.random() * 0.34) : (0.28 + Math.random() * 0.36),
+                alpha: isCrystal ? (0.58 + Math.random() * 0.34) : (0.52 + Math.random() * 0.36),
                 crystal: isCrystal,
                 rot: Math.random() * Math.PI * 2,
                 rotSpeed: (Math.random() - 0.5) * 0.012
@@ -525,7 +525,7 @@ function submitMobileSearch() {
         }
 
         function seedFlakes() {
-            var count = width <= 768 ? 24 : 44;
+            var count = getTargetCount();
             flakes = [];
             for (var i = 0; i < count; i++) {
                 flakes.push(createFlake(true));
@@ -537,41 +537,44 @@ function submitMobileSearch() {
             ctx.translate(x, y);
             ctx.rotate(rot);
             ctx.globalAlpha = alpha;
-            ctx.strokeStyle = '#FFFFFF';
-            ctx.lineWidth = 1.05;
             ctx.lineCap = 'round';
-            ctx.shadowColor = 'rgba(120, 145, 175, 0.42)';
-            ctx.shadowBlur = 3.5;
 
-            for (var i = 0; i < 6; i++) {
-                ctx.beginPath();
-                ctx.moveTo(0, 0);
-                ctx.lineTo(0, -r);
-                // Delicate crystal twigs
-                var twigY = -r * 0.58;
-                var twigLen = r * 0.32;
-                ctx.moveTo(0, twigY);
-                ctx.lineTo(-twigLen * 0.7, twigY - twigLen * 0.7);
-                ctx.moveTo(0, twigY);
-                ctx.lineTo(twigLen * 0.7, twigY - twigLen * 0.7);
-                ctx.stroke();
-                ctx.rotate(Math.PI / 3);
+            function strokeCrystal(color, lw) {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = lw;
+                for (var i = 0; i < 6; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(0, -r);
+                    var twigY = -r * 0.58;
+                    var twigLen = r * 0.32;
+                    ctx.moveTo(0, twigY);
+                    ctx.lineTo(-twigLen * 0.7, twigY - twigLen * 0.7);
+                    ctx.moveTo(0, twigY);
+                    ctx.lineTo(twigLen * 0.7, twigY - twigLen * 0.7);
+                    ctx.stroke();
+                    ctx.rotate(Math.PI / 3);
+                }
             }
+
+            // Soft icy-blue halo so snowflakes remain clearly visible on white mobile pages
+            strokeCrystal('rgba(130, 175, 220, 0.55)', 2.1);
+            strokeCrystal('#FFFFFF', 1.2);
             ctx.restore();
         }
 
         function drawMistFlake(x, y, r, alpha) {
             ctx.save();
             ctx.globalAlpha = alpha;
-            ctx.shadowColor = 'rgba(125, 150, 180, 0.38)';
+            ctx.shadowColor = 'rgba(105, 148, 198, 0.45)';
             ctx.shadowBlur = 4;
-            var grad = ctx.createRadialGradient(x, y, 0, x, y, r * 1.45);
+            var grad = ctx.createRadialGradient(x, y, 0, x, y, r * 1.5);
             grad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-            grad.addColorStop(0.55, 'rgba(248, 252, 255, 0.72)');
-            grad.addColorStop(1, 'rgba(235, 244, 255, 0)');
+            grad.addColorStop(0.55, 'rgba(218, 236, 255, 0.84)');
+            grad.addColorStop(1, 'rgba(180, 214, 248, 0)');
             ctx.fillStyle = grad;
             ctx.beginPath();
-            ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
+            ctx.arc(x, y, r * 1.5, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
         }
@@ -610,12 +613,20 @@ function submitMobileSearch() {
         seedFlakes();
         rafId = window.requestAnimationFrame(step);
 
-        window.addEventListener('resize', function() {
+        function handleResize() {
             resize();
-            var target = width <= 768 ? 24 : 44;
+            var target = getTargetCount();
             while (flakes.length < target) flakes.push(createFlake(true));
             if (flakes.length > target) flakes.length = target;
+        }
+
+        window.addEventListener('resize', handleResize);
+        window.addEventListener('orientationchange', function() {
+            setTimeout(handleResize, 120);
         });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', handleResize);
+        }
 
         document.addEventListener('visibilitychange', function() {
             if (!document.hidden && !rafId) {
