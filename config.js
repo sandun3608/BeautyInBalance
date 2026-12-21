@@ -267,14 +267,14 @@ function submitMobileSearch() {
         if (!document.body) return;
         var items = document.querySelectorAll('.nav-offer-item');
         items.forEach(function(el) {
-            el.style.display = isActive ? '' : 'none';
+            el.style.display = '';
         });
 
         var anchors = document.querySelectorAll('.nav-main a, .m-sidebar-list a, .footer-col a');
         anchors.forEach(function(a) {
             if (!isOfferHref(a.getAttribute('href'))) return;
             var host = a.closest('li') || a;
-            host.style.display = isActive ? '' : 'none';
+            host.style.display = '';
         });
 
         if (!isActive) {
@@ -290,11 +290,7 @@ function submitMobileSearch() {
                 var currentHref = ctaBtn.getAttribute('href') || '';
                 ctaBtn.dataset.origHref = currentHref || 'offers.html';
             }
-            if (isActive) {
-                ctaBtn.setAttribute('href', ctaBtn.dataset.origHref);
-            } else if (isOfferHref(ctaBtn.dataset.origHref) || isOfferHref(ctaBtn.getAttribute('href'))) {
-                ctaBtn.setAttribute('href', 'shop.html');
-            }
+            ctaBtn.setAttribute('href', ctaBtn.dataset.origHref || 'offers.html');
         }
     }
 

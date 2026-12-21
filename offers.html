@@ -12,22 +12,15 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flash Sale Offers | Authentic Skincare & Cosmetics — Beauty in Balance</title>
-  <meta name="description" content="Exclusive limited-time flash sale deals on authentic imported skincare products in Sri Lanka. Buy The Ordinary & CeraVe at discounted prices." />
+  <title>Special Offers & Deals | Authentic Skincare & Cosmetics — Beauty in Balance</title>
+  <meta name="description" content="Shop all discounted authentic skincare products in Sri Lanka. Exclusive markdowns on The Ordinary, CeraVe, Vaseline, and more with Koko & COD available." />
   <link rel="icon" type="image/png" href="favicon.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800;9..40,900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=463498" />
-  <script src="config.js?v=23"></script>
-  <style>
-    html:not(.bib-offers-active) #offers-hero-section,
-    html:not(.bib-offers-active) .offers-body { display: none !important; }
-    #offers-checking-state, #offers-fallback-home { max-width: 520px; margin: 72px auto; padding: 36px 24px; text-align: center; background: #fff; border: 1px solid #ece7df; border-radius: 14px; font-family: inherit; }
-    html.bib-offers-active #offers-checking-state,
-    html.bib-offers-active #offers-fallback-home { display: none !important; }
-  </style>
+  <link rel="stylesheet" href="styles.css?v=463499" />
+  <script src="config.js?v=24"></script>
 
   <style>
     body {
@@ -622,14 +615,6 @@
     </nav>
   </header>
 
-        <!-- ===== STICKY FLOATING LIVE OFFER TIMER (FIXED TOP RIGHT) ===== -->
-  <!-- Sticky timer hidden on offers page -->
-    </div>
-  </div>
-  </div>
-  </div>
-  </div>
-
   <div class="overlay" id="overlay"></div>
 
   <!-- ===== MOBILE DRAWER ===== -->
@@ -637,7 +622,7 @@
     <div class="m-sidebar-header">
       <div class="m-search-wrap">
         <input type="text" placeholder="Search for products" id="m-sidebar-search-input">
-        <button aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="22" y2="22"/></svg></button>
+        <button aria-label="Search" onclick="submitMobileSearch()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="22" y2="22"/></svg></button>
       </div>
     </div>
     <div class="m-sidebar-body">
@@ -657,20 +642,12 @@
       <h3>Bag</h3>
       <button class="ic-btn" id="cart-close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
-    <div class="cart-body" id="cart-drawer-items" style="padding: 20px;">
+    <div id="cart-items-container" style="padding: 20px;">
       <p style="text-align: center; color: #888;">Your bag is currently empty.</p>
     </div>
   </div>
 
   <!-- OFFERS HERO BANNER (PHOTOREALISTIC CHRISTMAS LUXURY LOOK) -->
-  <div id="offers-checking-state" aria-live="polite">
-    <p style="margin: 0; font-size: 16px; color: #555; font-weight: 500;">Checking active flash sale offers...</p>
-  </div>
-  <div id="offers-fallback-home" style="display: none;">
-    <h2 style="margin: 0 0 10px; font-size: 22px; color: #1b1b1b;">No Active Offers Right Now</h2>
-    <p style="margin: 0 0 20px; font-size: 14px; color: #666;">Our current flash sale has ended or couldn't be verified at the moment.</p>
-    <a href="shop.html" style="display: inline-block; padding: 11px 22px; background: #1b1b1b; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600;">Browse Shop All</a>
-  </div>
   <section class="offers-hero" id="offers-hero-section">
     <div class="offers-hero-container">
       <div class="bib-hanging-sale-wrap">
@@ -724,12 +701,12 @@
         <div class="bib-xmas-christmas">CHRISTMAS</div>
         <div class="bib-xmas-newyear">&amp; HAPPY NEW YEAR</div>
       </div>
-      <div class="offers-hero-badge" id="offers-page-badge">🎄 CHRISTMAS SPECIAL OFFERS 🎅</div>
-      <h1 id="offers-page-title">CHRISTMAS FLASH SALE</h1>
-      <div class="offers-hero-subtitle" id="offers-page-subtitle">✨ EXCLUSIVE HOLIDAY OFFERS — UP TO 40% OFF! 🎁</div>
+      <div class="offers-hero-badge" id="offers-page-badge">🎄 SPECIAL OFFERS &amp; DEALS 🎅</div>
+      <h1 id="offers-page-title">SPECIAL OFFERS</h1>
+      <div class="offers-hero-subtitle" id="offers-page-subtitle">✨ SAVE ON 100% AUTHENTIC SKINCARE ESSENTIALS 🎁</div>
 
-      <!-- CENTERED COUNTDOWN TIMER CARD -->
-      <div class="offers-timer-card">
+      <!-- CENTERED COUNTDOWN TIMER CARD (Shown when a timed Flash Sale is active) -->
+      <div class="offers-timer-card" id="offers-timer-card" style="display: none;">
         <div class="offers-timer-label">SALE ENDS IN:</div>
         <div class="offers-countdown-digits">
           <div class="countdown-unit">
@@ -910,23 +887,17 @@
         el.innerHTML = `<div class="countdown-card-digit">${d1}</div><div class="countdown-card-digit">${d2}</div>`;
       }
 
-      function handleNoActiveOffer(shouldRedirect) {
+      function handleNoActiveFlashSale() {
         if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
         activeSale = null;
         try { localStorage.removeItem('bib_active_sale'); } catch (e) {}
         if (typeof window.syncBibOffersVisibility === 'function') window.syncBibOffersVisibility(null);
+        const timerCard = document.getElementById('offers-timer-card');
+        if (timerCard) timerCard.style.display = 'none';
         renderDigits('off-days', 0);
         renderDigits('off-hours', 0);
         renderDigits('off-mins', 0);
         renderDigits('off-secs', 0);
-        if (shouldRedirect) {
-          window.location.replace('index.html');
-          return;
-        }
-        const chk = document.getElementById('offers-checking-state');
-        if (chk) chk.style.display = 'none';
-        const fb = document.getElementById('offers-fallback-home');
-        if (fb) fb.style.display = 'block';
       }
 
       function updateCountdown(endDateStr) {
@@ -938,7 +909,8 @@
         if (widget) { widget.style.display = 'none'; widget.classList.remove('active'); }
 
         if (isNaN(end) || diff <= 0) {
-          handleNoActiveOffer(true);
+          handleNoActiveFlashSale();
+          renderOffersUI();
           return;
         }
 
@@ -1014,52 +986,97 @@
 
       window.addEventListener('resize', () => applyOfferHeroBanner(activeSale || rawSaleConfig));
 
+      function getOfferProductDiscount(p) {
+        if (!p) return 0;
+        if (typeof window.getEffectiveProductDiscount === 'function') {
+          return Number(window.getEffectiveProductDiscount(p) || 0);
+        }
+        const isValidSale = (typeof window.isBibFlashSaleActive === 'function') && window.isBibFlashSaleActive(activeSale);
+        if (isValidSale) {
+          const pSet = new Set((activeSale.productIds || []).map(id => String(id || '').trim().toLowerCase()));
+          const p1 = String(p._id || '').trim().toLowerCase();
+          const p2 = String(p.id || '').trim().toLowerCase();
+          if ((p1 && pSet.has(p1)) || (p2 && pSet.has(p2))) {
+            return Number(activeSale.discountPercent || 0);
+          }
+        }
+        return Number(p.discount || 0);
+      }
+
+      function resolveOfferVariantAndStock(p) {
+        let activeVariant = null;
+        if (Array.isArray(p.variants) && p.variants.length > 0) {
+          activeVariant = p.variants.find(v => {
+            const vs = (v.stock !== undefined && v.stock !== null && v.stock !== '') ? Number(v.stock) : Number(p.stock || 0);
+            return vs > 0;
+          }) || p.variants[0];
+        }
+        let basePrice = Number((activeVariant && activeVariant.price) || p.price || 0);
+        if (!basePrice && Array.isArray(p.variants) && p.variants.length > 0) {
+          const vp = p.variants.find(v => Number(v.price) > 0);
+          if (vp) basePrice = Number(vp.price);
+        }
+        const prodStockFallback = (p.stock !== undefined && p.stock !== null && p.stock !== '') ? Number(p.stock) : (p.inStock === false ? 0 : 1);
+        const stockNum = (activeVariant && activeVariant.stock !== undefined && activeVariant.stock !== null && activeVariant.stock !== '')
+          ? Number(activeVariant.stock)
+          : prodStockFallback;
+        return { activeVariant, basePrice, stockNum };
+      }
+
+      let dbCatalogLoaded = Boolean(window.DB_FETCH_COMPLETED);
+
       function renderOffersUI() {
         const isValidSale = (typeof window.isBibFlashSaleActive === 'function') && window.isBibFlashSaleActive(activeSale);
-        if (!isValidSale) {
+        if (typeof window.syncBibOffersVisibility === 'function') {
+          window.syncBibOffersVisibility(isValidSale ? activeSale : null);
+        }
+        applyOfferHeroBanner(isValidSale ? activeSale : null);
+
+        const timerCard = document.getElementById('offers-timer-card');
+        const badgeEl = document.getElementById('offers-page-badge');
+        const titleEl = document.getElementById('offers-page-title');
+        const subEl = document.getElementById('offers-page-subtitle');
+
+        if (isValidSale) {
+          if (timerCard) timerCard.style.display = 'inline-flex';
+          if (badgeEl) badgeEl.textContent = activeSale.badgeText || '⚡ LIMITED TIME FLASH SALE';
+          if (titleEl) titleEl.textContent = activeSale.title || 'FLASH SALE OFFERS';
+          if (subEl) subEl.textContent = activeSale.subtitle || `✨ UP TO ${activeSale.discountPercent || 40}% OFF! 🎁`;
+          if (countdownInterval) clearInterval(countdownInterval);
+          updateCountdown(activeSale.endDate);
+          countdownInterval = setInterval(() => updateCountdown(activeSale.endDate), 1000);
+        } else {
           if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
-          if (typeof window.syncBibOffersVisibility === 'function') window.syncBibOffersVisibility(null);
-          const countEl = document.getElementById('offers-count');
-          if (countEl) countEl.textContent = '0';
-          const grid = document.getElementById('offers-grid');
-          if (grid) grid.innerHTML = '';
-          return;
+          if (timerCard) timerCard.style.display = 'none';
+          if (badgeEl) badgeEl.textContent = '🎄 SPECIAL OFFERS & DEALS 🎅';
+          if (titleEl) titleEl.textContent = 'SPECIAL OFFERS';
         }
 
-        if (typeof window.syncBibOffersVisibility === 'function') window.syncBibOffersVisibility(activeSale);
-        applyOfferHeroBanner(activeSale);
-
-        if (activeSale.badgeText) {
-          const badgeEl = document.getElementById('offers-page-badge');
-          if (badgeEl) badgeEl.textContent = activeSale.badgeText;
-        }
-        if (activeSale.title) {
-          const titleEl = document.getElementById('offers-page-title');
-          if (titleEl) titleEl.textContent = activeSale.title;
-        }
-        if (activeSale.subtitle) {
-          const subEl = document.getElementById('offers-page-subtitle');
-          if (subEl) subEl.textContent = activeSale.subtitle;
+        const pool = (allProducts && allProducts.length > 0) ? allProducts : getInstantProducts();
+        if (Array.isArray(pool) && pool.length > 0 && (!window.productsData || window.productsData.length === 0)) {
+          window.productsData = pool;
         }
 
-        const defaultDiscount = activeSale.discountPercent || 20;
-        const endDate = activeSale.endDate;
-        if (countdownInterval) clearInterval(countdownInterval);
-        updateCountdown(endDate);
-        countdownInterval = setInterval(() => updateCountdown(endDate), 1000);
-
-        const offerProductIds = new Set();
-        (activeSale.productIds || []).forEach(id => {
-          if (id) offerProductIds.add(String(id).trim().toLowerCase());
-        });
-
-        let displayProducts = [];
-        if (offerProductIds.size > 0 && allProducts && allProducts.length > 0) {
-          displayProducts = allProducts.filter(p => {
-            const p1 = String(p._id || '').trim().toLowerCase();
-            const p2 = String(p.id || '').trim().toLowerCase();
-            return (p1 && offerProductIds.has(p1)) || (p2 && offerProductIds.has(p2));
+        // Include every product that currently has a discount > 0 (automatically removes items whose discount is cleared to 0%)
+        const displayProducts = (pool || [])
+          .map(p => {
+            const disc = getOfferProductDiscount(p);
+            const resolved = resolveOfferVariantAndStock(p);
+            return { product: p, discount: disc, ...resolved };
+          })
+          .filter(entry => entry.discount > 0 && entry.basePrice > 0)
+          .sort((a, b) => {
+            const aIn = a.stockNum > 0 ? 1 : 0;
+            const bIn = b.stockNum > 0 ? 1 : 0;
+            if (aIn !== bIn) return bIn - aIn;
+            return b.discount - a.discount;
           });
+
+        if (!isValidSale && subEl) {
+          const maxDisc = displayProducts.reduce((m, e) => Math.max(m, e.discount), 0);
+          subEl.textContent = maxDisc > 0
+            ? `✨ EXCLUSIVE DISCOUNTED DEALS — UP TO ${maxDisc}% OFF! 🎁`
+            : '✨ SAVE ON 100% AUTHENTIC SKINCARE ESSENTIALS 🎁';
         }
 
         const countEl = document.getElementById('offers-count');
@@ -1068,37 +1085,53 @@
         const grid = document.getElementById('offers-grid');
         if (grid) {
           if (displayProducts.length === 0) {
-            grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: #888;"><h3>Loading offer products...</h3></div>`;
+            if (!dbCatalogLoaded) {
+              grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: #888;"><h3>Loading discounted offers...</h3></div>`;
+            } else {
+              grid.innerHTML = `
+                <div class="no-offers-box" style="grid-column: 1/-1;">
+                  <h3>No Discounted Offers Right Now</h3>
+                  <p>Check back soon for new markdowns, or browse our full authentic skincare collection.</p>
+                  <a href="shop.html">Browse Shop All</a>
+                </div>
+              `;
+            }
           } else {
-            grid.innerHTML = displayProducts.map(p => {
+            grid.innerHTML = displayProducts.map(entry => {
+              const p = entry.product;
               const pid = String(p.id || p._id || '');
-              const prodDiscount = defaultDiscount;
-              const origPrice = Number(p.price || 0);
+              const prodDiscount = entry.discount;
+              const origPrice = entry.basePrice;
               const salePrice = Math.round(origPrice * (1 - prodDiscount / 100));
               const imgUrl = p.img || (p.images && p.images.length > 0 ? p.images[0] : (p.image || p.imageUrl || 'favicon.png'));
               const title = p.name || p.title || 'Untitled Product';
               const brand = p.cat || p.brand || p.category || 'Beauty in Balance';
-              const sNum = (p.stock !== undefined && p.stock !== null && p.stock !== '') ? Number(p.stock) : (p.inStock === false ? 0 : 1);
+              const sNum = entry.stockNum;
+
+              // Preserve exact Koko discount rule: if discount > 12%, Koko gets (discount - 12)%; else 0%
+              const effKokoDisc = prodDiscount > 12 ? (prodDiscount - 12) : 0;
+              const kokoItemPrice = effKokoDisc > 0 ? Math.round(origPrice * (1 - effKokoDisc / 100)) : origPrice;
+              const kokoAmount = (kokoItemPrice / 3).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
               return `
                 <div class="offer-card ${sNum <= 0 ? 'is-sold-out' : ''}">
                   <div class="offer-badge">-${prodDiscount}%</div>
-                  <div class="offer-card-img" onclick="window.location.href='product.html?id=${pid}'">
+                  <div class="offer-card-img" onclick="window.location.href='product.html?id=${encodeURIComponent(pid)}'">
                     <img src="${imgUrl}" alt="${title}" onerror="this.onerror=null; this.src='favicon.png';">
                   </div>
                   <div class="offer-card-body">
                     <div class="offer-card-brand">${brand}</div>
-                    <div class="offer-card-title" onclick="window.location.href='product.html?id=${pid}'">${title}</div>
+                    <div class="offer-card-title" onclick="window.location.href='product.html?id=${encodeURIComponent(pid)}'">${title}</div>
                     <div class="offer-price-row">
                       <span class="offer-sale-price">Rs.${salePrice.toLocaleString()}</span>
                       <span class="offer-old-price">Rs.${origPrice.toLocaleString()}</span>
                     </div>
                     <div class="koko-installment" style="font-size: 11px !important; margin: 4px 0 10px 0; justify-content: flex-start !important;">
-                      <span class="koko-or">or</span><span class="koko-pay-text">pay in 3 x Rs ${(salePrice / 3).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} with</span><span class="koko-logo-wrapper"><img src="koko-logo.png" alt="Koko" class="koko-logo-img" style="height: 18px !important; margin-left: 3px; margin-right: 3px;"><svg onclick="event.stopPropagation(); window.open('https://paykoko.com/customer-education', '_blank')" class="koko-info-icon" viewBox="0 0 512 512" style="width: 13px !important; height: 13px !important;"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336h24V272H216c-13.3 0-24-10.7-24-24s10.7-24 24-24h48c13.3 0 24 10.7 24 24v88h8c13.3 0 24 10.7 24 24s-10.7 24-24 24H216c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"/></svg></span>
+                      <span class="koko-or">or</span><span class="koko-pay-text">pay in 3 x Rs ${kokoAmount} with</span><span class="koko-logo-wrapper"><img src="koko-logo.png" alt="Koko" class="koko-logo-img" style="height: 18px !important; margin-left: 3px; margin-right: 3px;"><svg onclick="event.stopPropagation(); window.open('https://paykoko.com/customer-education', '_blank')" class="koko-info-icon" viewBox="0 0 512 512" style="width: 13px !important; height: 13px !important;"><path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336h24V272H216c-13.3 0-24-10.7-24-24s10.7-24 24-24h48c13.3 0 24 10.7 24 24v88h8c13.3 0 24 10.7 24 24s-10.7 24-24 24H216c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"/></svg></span>
                     </div>
                     ${sNum <= 0
                       ? `<button class="offer-add-cart-btn btn-buy-animated is-sold-out-btn" disabled style="opacity: 0.6; cursor: not-allowed; background: #888 !important; box-shadow: none !important;">SOLD OUT</button>`
-                      : `<button class="offer-add-cart-btn btn-buy-animated" onclick="event.stopPropagation(); buyNowOffer('${pid}', ${prodDiscount})"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="margin-right:4px;"><path d="M13 10V2L4 14h7v8l9-12h-7z"/></svg>Buy It Now</button>`
+                      : `<button class="offer-add-cart-btn btn-buy-animated" onclick="event.stopPropagation(); buyNowOffer('${pid.replace(/'/g, "\\'")}', ${prodDiscount})"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="margin-right:4px;"><path d="M13 10V2L4 14h7v8l9-12h-7z"/></svg>Buy It Now</button>`
                     }
                   </div>
                 </div>
@@ -1111,17 +1144,26 @@
       window.renderProducts = function(prods) {
         if (Array.isArray(prods) && prods.length > 0) {
           allProducts = prods;
+          dbCatalogLoaded = true;
           renderOffersUI();
         }
       };
 
-      window.addEventListener('bib:flash-sale-updated', (e) => {
-        if (!e.detail || !e.detail.active) {
-          handleNoActiveOffer(true);
+      window.addEventListener('bib:products-updated', () => {
+        if (Array.isArray(window.productsData) && window.productsData.length > 0) {
+          allProducts = window.productsData;
         }
+        dbCatalogLoaded = true;
+        renderOffersUI();
       });
 
-      // Initial render (only displays if valid cached active sale exists)
+      window.addEventListener('bib:flash-sale-updated', (e) => {
+        activeSale = (e.detail && e.detail.active && e.detail.sale) ? e.detail.sale : null;
+        if (!activeSale) handleNoActiveFlashSale();
+        renderOffersUI();
+      });
+
+      // Initial render (shows all discounted products immediately)
       renderOffersUI();
 
       const fetchSalePromise = (async () => {
@@ -1132,54 +1174,79 @@
           activeSale = res.sale;
           rawSaleConfig = res.rawSale || res.sale;
           renderOffersUI();
-        } else if (res.ok && !res.active) {
-          handleNoActiveOffer(true);
         } else {
-          handleNoActiveOffer(false);
+          handleNoActiveFlashSale();
+          renderOffersUI();
         }
       })();
 
       const fetchProdsPromise = (async () => {
         try {
-          const pRes = await fetch(`${getApiBaseUrl()}/products?t=${Date.now()}`);
-          if (pRes.ok) {
-            const pData = await pRes.json();
-            const fetched = Array.isArray(pData) ? pData : (pData.products || pData.data || []);
-            if (Array.isArray(fetched) && fetched.length > 0) {
-              allProducts = fetched;
-              window.productsData = fetched;
-              try { localStorage.setItem('koko_products_cache', JSON.stringify(fetched)); } catch (e) {}
-              renderOffersUI();
+          if (typeof window.fetchDatabaseProducts === 'function') {
+            await window.fetchDatabaseProducts();
+            if (Array.isArray(window.productsData) && window.productsData.length > 0) {
+              allProducts = window.productsData;
+            }
+          } else {
+            const pRes = await fetch(`${getApiBaseUrl()}/products?t=${Date.now()}`);
+            if (pRes.ok) {
+              const pData = await pRes.json();
+              const fetched = Array.isArray(pData) ? pData : (pData.products || pData.data || []);
+              if (Array.isArray(fetched) && fetched.length > 0) {
+                allProducts = fetched.map(p => ({ ...p, id: p.id || p._id }));
+                window.productsData = allProducts;
+                try { localStorage.setItem('koko_products_cache', JSON.stringify(allProducts)); } catch (e) {}
+              }
             }
           }
         } catch (e) {
           console.warn('Error fetching products:', e);
+        } finally {
+          dbCatalogLoaded = true;
+          renderOffersUI();
         }
       })();
 
       Promise.allSettled([fetchSalePromise, fetchProdsPromise]);
 
-      function addToCartOffer(id, discount = 20, openDrawer = true) {
+      function addToCartOffer(id, discount = 0, openDrawer = true) {
         let pool = (allProducts && allProducts.length > 0) ? allProducts : ((window.productsData && window.productsData.length > 0) ? window.productsData : (typeof defaultProducts !== 'undefined' ? defaultProducts : []));
         const product = pool.find(p => String(p.id || '') === String(id) || String(p._id || '') === String(id));
         if (!product) return;
 
+        const { activeVariant, basePrice } = resolveOfferVariantAndStock(product);
         const pId = String(product.id || product._id);
-        const imgUrl = product.img || (product.images && product.images[0]) || 'favicon.png';
+
+        if (typeof window.addToCart === 'function') {
+          if (!Array.isArray(window.productsData) || window.productsData.length === 0) {
+            window.productsData = pool;
+          }
+          window.addToCart(pId, 1, openDrawer, activeVariant);
+          return;
+        }
+
+        const imgUrl = product.img || (product.images && product.images.length > 0 ? product.images[0] : 'favicon.png');
+        const cartItemId = activeVariant ? `${pId}__var__${activeVariant.name.replace(/\s+/g, '_')}` : pId;
+        const itemName = activeVariant ? `${product.name} (${activeVariant.name})` : product.name;
+        const effDisc = getOfferProductDiscount(product) || discount;
 
         let localCart = JSON.parse(localStorage.getItem('bib_cart') || '[]');
-        const existing = localCart.find(item => String(item.id) === pId);
+        const existing = localCart.find(item => String(item.id) === cartItemId);
 
         if (existing) {
           existing.qty += 1;
-          existing.discount = discount;
+          existing.price = basePrice;
+          existing.discount = effDisc;
+          if (activeVariant) existing.variant = activeVariant;
         } else {
           localCart.push({
-            id: pId,
+            id: cartItemId,
             productId: pId,
-            name: product.name,
-            price: Number(product.price || 0),
-            discount: discount,
+            name: itemName,
+            baseName: product.name,
+            variant: activeVariant || null,
+            price: basePrice,
+            discount: effDisc,
             img: imgUrl,
             qty: 1
           });
@@ -1207,7 +1274,7 @@
       }
       window.addToCartOffer = addToCartOffer;
 
-      function buyNowOffer(id, discount = 20) {
+      function buyNowOffer(id, discount = 0) {
         addToCartOffer(id, discount, false);
         window.location.href = 'checkout.html';
       }

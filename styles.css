@@ -12329,19 +12329,63 @@ body.loading-active .floating-email {
 }
 
 /* =========================================================
-   OFFERS PAGE & NAV VISIBILITY (ZERO-FLICKER GUARD)
-   Hidden by default until html.bib-offers-active is set by config.js
+   OFFERS PAGE & NAV VISIBILITY + STANDOUT STYLING
+   Always visible in desktop nav, mobile drawer, and footer
    ========================================================= */
-html:not(.bib-offers-active) .nav-offer-item,
-html:not(.bib-offers-active) .nav-main li:has(> a[href*="offers.html"]),
-html:not(.bib-offers-active) .nav-main li:has(> a[href="/offers"]),
-html:not(.bib-offers-active) .m-sidebar-list li:has(> a[href*="offers.html"]),
-html:not(.bib-offers-active) .m-sidebar-list li:has(> a[href="/offers"]),
-html:not(.bib-offers-active) .footer-col li:has(> a[href*="offers.html"]),
-html:not(.bib-offers-active) .footer-col li:has(> a[href="/offers"]),
-html:not(.bib-offers-active) #offers-hero-section,
-html:not(.bib-offers-active) .offers-body {
-  display: none !important;
+.nav-main .nav-offer-item > a {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 6px 14px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #D91C24 0%, #F04E23 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  letter-spacing: 0.03em !important;
+  line-height: 1.2 !important;
+  box-shadow: 0 3px 10px rgba(217, 28, 36, 0.28) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease !important;
+  white-space: nowrap !important;
+}
+
+.nav-main .nav-offer-item > a:hover {
+  color: #FFFFFF !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 5px 14px rgba(217, 28, 36, 0.38) !important;
+  filter: brightness(1.06) !important;
+}
+
+.nav-main .nav-offer-item > a.active {
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #D91C24 !important;
+}
+
+.m-sidebar-list li.nav-offer-item > a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  background: linear-gradient(90deg, rgba(217, 28, 36, 0.09) 0%, rgba(240, 78, 35, 0.03) 100%) !important;
+  color: #C8141E !important;
+  font-weight: 800 !important;
+  border-left: 3.5px solid #D91C24 !important;
+}
+
+.m-sidebar-list li.nav-offer-item > a::after {
+  content: "DEALS" !important;
+  display: inline-block !important;
+  background: linear-gradient(135deg, #D91C24 0%, #F04E23 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  box-shadow: 0 2px 6px rgba(217, 28, 36, 0.25) !important;
+}
+
+.footer-col li.nav-offer-item > a {
+  color: #F04E23 !important;
+  font-weight: 700 !important;
 }
 
 /* ==========================================================================
