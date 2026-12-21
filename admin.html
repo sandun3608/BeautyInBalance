@@ -1885,6 +1885,106 @@
         gap: 16px !important;
       }
     }
+
+    /* Desktop Drag-to-Scroll & Top Synced Scrollbar for Wide Admin Tables */
+    .orders-scroll-hint {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: #F4F1F9;
+      border: 1px solid rgba(108, 56, 165, 0.16);
+      color: #4B2E74;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      user-select: none;
+    }
+    .orders-scroll-hint.is-visible {
+      display: inline-flex;
+    }
+    .orders-scroll-nudge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(108, 56, 165, 0.22);
+      background: #fff;
+      color: #2B163B;
+      font-size: 15px;
+      line-height: 1;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.18s, color 0.18s, transform 0.15s;
+    }
+    .orders-scroll-nudge:hover {
+      background: #6C38A5;
+      color: #fff;
+    }
+    .orders-top-scrollbar {
+      display: none;
+      width: 100%;
+      height: 12px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      margin-top: 14px;
+      margin-bottom: -10px;
+      border-radius: 999px;
+      background: rgba(43, 22, 59, 0.04);
+    }
+    .orders-top-scrollbar.is-visible {
+      display: block;
+    }
+    .orders-top-scrollbar-inner {
+      height: 1px;
+    }
+    .orders-top-scrollbar::-webkit-scrollbar {
+      height: 8px;
+    }
+    .orders-top-scrollbar::-webkit-scrollbar-track {
+      background: rgba(43, 22, 59, 0.05);
+      border-radius: 999px;
+    }
+    .orders-top-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(108, 56, 165, 0.35);
+      border-radius: 999px;
+    }
+    .orders-top-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(108, 56, 165, 0.6);
+    }
+    @media (min-width: 901px) {
+      .admin-table-wrap.can-drag-scroll {
+        cursor: grab;
+      }
+      .admin-table-wrap.can-drag-scroll button,
+      .admin-table-wrap.can-drag-scroll a,
+      .admin-table-wrap.can-drag-scroll select,
+      .admin-table-wrap.can-drag-scroll label,
+      .admin-table-wrap.can-drag-scroll [onclick] {
+        cursor: pointer;
+      }
+      .admin-table-wrap.can-drag-scroll input,
+      .admin-table-wrap.can-drag-scroll textarea {
+        cursor: text;
+      }
+      .admin-table-wrap.is-dragging,
+      .admin-table-wrap.is-dragging * {
+        cursor: grabbing !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+      }
+      .admin-table-wrap.is-dragging .admin-table tbody tr:hover {
+        transform: none !important;
+      }
+    }
+    @media (max-width: 900px) {
+      .orders-scroll-hint,
+      .orders-top-scrollbar {
+        display: none !important;
+      }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -2354,8 +2454,18 @@
           <!-- ORDERS TAB -->
           <div id="tab-orders" class="admin-content">
             <div class="admin-section">
-              <div class="admin-sec-head" style="margin-bottom: 30px;"><h3 style="margin:0;">Live Acquisitions</h3></div>
-              <div class="admin-table-wrap">
+              <div class="admin-sec-head" style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <h3 style="margin:0;">Live Acquisitions</h3>
+                <div id="orders-scroll-hint" class="orders-scroll-hint" title="Click and drag anywhere on the table to scroll sideways">
+                  <button type="button" class="orders-scroll-nudge" onclick="nudgeOrdersTableScroll(-320)" aria-label="Scroll orders left">&lsaquo;</button>
+                  <span>Click &amp; drag table sideways</span>
+                  <button type="button" class="orders-scroll-nudge" onclick="nudgeOrdersTableScroll(320)" aria-label="Scroll orders right">&rsaquo;</button>
+                </div>
+              </div>
+              <div id="orders-top-scrollbar" class="orders-top-scrollbar" aria-hidden="true">
+                <div id="orders-top-scrollbar-inner" class="orders-top-scrollbar-inner"></div>
+              </div>
+              <div id="orders-table-wrap" class="admin-table-wrap">
                 <table class="admin-table">
                   <thead><tr><th>Order ID</th><th>Customer</th><th>Manifest</th><th>Total Price</th><th style="width: 95px;">Cost</th><th style="width: 120px;">Profit</th><th>Payment</th><th>Time</th><th>State</th><th style="width: 240px;">Refine</th></tr></thead>
 
@@ -7036,7 +7146,12 @@
 
       // Trigger specific tab logic
       if (tabId === 'analytics') renderAnalyticsDashboard();
-      if (tabId === 'orders') fetchOrders();
+      if (tabId === 'orders') {
+        fetchOrders();
+        if (typeof window.syncOrdersTableScrollUI === 'function') {
+          requestAnimationFrame(window.syncOrdersTableScrollUI);
+        }
+      }
       if (tabId === 'inventory') renderInventory();
       if (tabId === 'support') fetchInquiries();
       if (tabId === 'subscribers') fetchSubscribers();
@@ -8107,6 +8222,9 @@
         frag.appendChild(tr);
       });
       ordersTable.replaceChildren(frag);
+      if (typeof window.syncOrdersTableScrollUI === 'function') {
+        requestAnimationFrame(window.syncOrdersTableScrollUI);
+      }
     }
 
     async function fetchOrders(force = false) {
@@ -11135,6 +11253,149 @@
         }
       }
     };
+
+    // Desktop Click-and-Drag Horizontal Scroll + Top Synced Scrollbar for Admin Tables
+    (function initAdminTableHorizontalDrag() {
+      const INTERACTIVE_SELECTOR = 'button, a, input, select, textarea, option, label, [role="button"], [onclick], .admin-btn';
+
+      function isDesktopView() {
+        return window.innerWidth > 900;
+      }
+
+      function updateTableDragState(wrap) {
+        if (!wrap) return;
+        const canDrag = isDesktopView() && (wrap.scrollWidth > wrap.clientWidth + 2);
+        wrap.classList.toggle('can-drag-scroll', canDrag);
+      }
+
+      function attachDragToWrap(wrap) {
+        if (!wrap || wrap.dataset.dragScrollBound === '1') return;
+        wrap.dataset.dragScrollBound = '1';
+
+        let isDown = false;
+        let hasDragged = false;
+        let startX = 0;
+        let startScrollLeft = 0;
+        let suppressNextClick = false;
+
+        wrap.addEventListener('mousedown', (e) => {
+          if (e.button !== 0 || !isDesktopView()) return;
+          if (wrap.scrollWidth <= wrap.clientWidth + 2) return;
+          if (e.target && e.target.closest(INTERACTIVE_SELECTOR)) return;
+
+          // Ignore clicks on the native horizontal scrollbar itself
+          const rect = wrap.getBoundingClientRect();
+          if (e.clientY - rect.top > wrap.clientHeight) return;
+
+          isDown = true;
+          hasDragged = false;
+          startX = e.clientX;
+          startScrollLeft = wrap.scrollLeft;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!isDown) return;
+          const dx = e.clientX - startX;
+          if (!hasDragged && Math.abs(dx) > 4) {
+            hasDragged = true;
+            wrap.classList.add('is-dragging');
+            const sel = window.getSelection && window.getSelection();
+            if (sel && sel.removeAllRanges) sel.removeAllRanges();
+          }
+          if (hasDragged) {
+            wrap.scrollLeft = startScrollLeft - dx;
+          }
+        });
+
+        function endDrag() {
+          if (!isDown) return;
+          isDown = false;
+          if (hasDragged) {
+            wrap.classList.remove('is-dragging');
+            suppressNextClick = true;
+            setTimeout(() => { suppressNextClick = false; }, 50);
+          }
+          hasDragged = false;
+        }
+
+        window.addEventListener('mouseup', endDrag);
+        window.addEventListener('blur', endDrag);
+
+        wrap.addEventListener('click', (e) => {
+          if (suppressNextClick) {
+            e.preventDefault();
+            e.stopPropagation();
+            suppressNextClick = false;
+          }
+        }, true);
+
+        updateTableDragState(wrap);
+      }
+
+      const ordersWrap = document.getElementById('orders-table-wrap');
+      const ordersTopBar = document.getElementById('orders-top-scrollbar');
+      const ordersTopInner = document.getElementById('orders-top-scrollbar-inner');
+      const ordersHint = document.getElementById('orders-scroll-hint');
+      const ordersTbody = document.getElementById('orders-table');
+      let isSyncingScroll = false;
+
+      function syncOrdersTableScrollUI() {
+        document.querySelectorAll('.admin-table-wrap').forEach(updateTableDragState);
+        if (!ordersWrap || !ordersTopBar || !ordersTopInner) return;
+
+        const hasOverflow = isDesktopView() && (ordersWrap.scrollWidth > ordersWrap.clientWidth + 2);
+        ordersTopBar.classList.toggle('is-visible', hasOverflow);
+        if (ordersHint) ordersHint.classList.toggle('is-visible', hasOverflow);
+
+        if (hasOverflow) {
+          ordersTopInner.style.width = ordersWrap.scrollWidth + 'px';
+          if (Math.abs(ordersTopBar.scrollLeft - ordersWrap.scrollLeft) > 1) {
+            ordersTopBar.scrollLeft = ordersWrap.scrollLeft;
+          }
+        }
+      }
+
+      window.syncOrdersTableScrollUI = syncOrdersTableScrollUI;
+      window.nudgeOrdersTableScroll = (delta) => {
+        if (!ordersWrap) return;
+        ordersWrap.scrollBy({ left: delta, behavior: 'smooth' });
+      };
+
+      if (ordersWrap && ordersTopBar) {
+        ordersWrap.addEventListener('scroll', () => {
+          if (isSyncingScroll) return;
+          isSyncingScroll = true;
+          ordersTopBar.scrollLeft = ordersWrap.scrollLeft;
+          isSyncingScroll = false;
+        }, { passive: true });
+
+        ordersTopBar.addEventListener('scroll', () => {
+          if (isSyncingScroll) return;
+          isSyncingScroll = true;
+          ordersWrap.scrollLeft = ordersTopBar.scrollLeft;
+          isSyncingScroll = false;
+        }, { passive: true });
+      }
+
+      function initAll() {
+        document.querySelectorAll('.admin-table-wrap').forEach(attachDragToWrap);
+        syncOrdersTableScrollUI();
+      }
+
+      initAll();
+      window.addEventListener('resize', syncOrdersTableScrollUI);
+
+      if (typeof ResizeObserver !== 'undefined' && ordersWrap) {
+        const ro = new ResizeObserver(syncOrdersTableScrollUI);
+        ro.observe(ordersWrap);
+        const ordersTableEl = ordersWrap.querySelector('table');
+        if (ordersTableEl) ro.observe(ordersTableEl);
+      }
+      if (typeof MutationObserver !== 'undefined' && ordersTbody) {
+        const mo = new MutationObserver(() => requestAnimationFrame(syncOrdersTableScrollUI));
+        mo.observe(ordersTbody, { childList: true, subtree: true });
+      }
+    })();
 </script>
   <!-- QUICK BACKUP MODAL -->
   <div id="quick-backup-modal" onclick="if(event.target===this) window.closeQuickBackupModal();" style="display: none; position: fixed; inset: 0; background: rgba(15, 10, 24, 0.72); backdrop-filter: blur(6px); z-index: 9999; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box;">
