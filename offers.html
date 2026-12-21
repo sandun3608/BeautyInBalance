@@ -216,43 +216,78 @@
       }
     }
 
-    /* ── OFFERS BODY & GRID ── */
+    /* ── OFFERS BODY & 5-COLUMN GRID (NO HERO BANNER) ── */
     .offers-body {
-      max-width: 1300px;
+      max-width: 1440px;
       margin: 0 auto;
-      padding: 40px 25px 100px;
+      padding: 36px 28px 90px;
       background: #ffffff;
     }
 
     .offers-grid-header {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
-      margin-bottom: 30px;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-bottom: 26px;
       padding-bottom: 14px;
-      border-bottom: 2px solid rgba(45, 27, 18, 0.08);
+      border-bottom: 1.5px solid rgba(45, 27, 18, 0.08);
     }
 
-    .offers-grid-header h2 {
+    .offers-grid-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .offers-grid-header h1 {
       font-family: 'DM Sans', sans-serif;
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 800;
       color: #2D1B12;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .offers-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #c8141e;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .offers-grid-sub {
+      font-size: 13px;
+      color: #6b7280;
+      font-weight: 500;
       margin: 0;
     }
 
     .offer-product-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 25px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 18px;
     }
 
-    @media (max-width: 1024px) {
-      .offer-product-grid { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 1200px) {
+      .offer-product-grid { grid-template-columns: repeat(4, 1fr); gap: 16px; }
     }
-    @media (max-width: 768px) {
-      .offer-product-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
-      .offers-body { padding: 20px 12px 60px; }
+    @media (max-width: 900px) {
+      .offers-body { padding: 92px 16px 60px; }
+      .offer-product-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    }
+    @media (max-width: 640px) {
+      .offer-product-grid { grid-template-columns: repeat(2, 1fr); gap: 12px 10px; }
+      .offers-body { padding: 84px 12px 55px; }
+      .offers-grid-header { margin-bottom: 18px; padding-bottom: 10px; }
+      .offers-grid-header h1 { font-size: 20px; }
     }
 
         /* Offer Product Card — Reference Style (Clean Modern Frame) */
@@ -647,109 +682,21 @@
     </div>
   </div>
 
-  <!-- OFFERS HERO BANNER (PHOTOREALISTIC CHRISTMAS LUXURY LOOK) -->
-  <section class="offers-hero" id="offers-hero-section">
-    <div class="offers-hero-container">
-      <div class="bib-hanging-sale-wrap">
-        <svg class="bib-hanging-sale-svg" viewBox="0 0 400 192" xmlns="http://www.w3.org/2000/svg" aria-label="Christmas SALE">
-          <defs>
-            <filter id="bibOfferCutoutShadow" x="-15%" y="-10%" width="135%" height="135%">
-              <feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#3A0004" flood-opacity="0.38"/>
-            </filter>
-          </defs>
-          <!-- E: Gift Box with Ribbon Bow -->
-          <g class="sale-hang-e" filter="url(#bibOfferCutoutShadow)">
-            <line x1="336" y1="0" x2="336" y2="82" stroke="#FFFFFF" stroke-width="2.6"/>
-            <circle cx="336" cy="85" r="5" fill="#FFFFFF"/>
-            <path d="M336,92 C322,78 302,80 297,92 C294,99 312,102 332,96 Z" fill="#FFFFFF"/>
-            <path d="M336,92 C350,78 370,80 375,92 C378,99 360,102 340,96 Z" fill="#FFFFFF"/>
-            <circle cx="336" cy="93" r="6.5" fill="#FFFFFF"/>
-            <rect x="284" y="98" width="104" height="14" rx="2" fill="#FFFFFF"/>
-            <polygon points="291,111 381,111 381,164 336,170 291,164" fill="#FFFFFF"/>
-            <text x="336" y="154" text-anchor="middle" fill="#C4161E" font-family="'DM Sans', Arial, sans-serif" font-size="54" font-weight="800">E</text>
-          </g>
-          <!-- L: 5-Point Christmas Star -->
-          <g class="sale-hang-l" filter="url(#bibOfferCutoutShadow)">
-            <line x1="238" y1="0" x2="238" y2="50" stroke="#FFFFFF" stroke-width="2.6"/>
-            <circle cx="238" cy="54" r="5.5" fill="#FFFFFF"/>
-            <polygon points="238,58 259,101 307,107 271,139 280,185 238,162 196,185 205,139 169,107 217,101" fill="#FFFFFF"/>
-            <text x="239" y="149" text-anchor="middle" fill="#C4161E" font-family="'DM Sans', Arial, sans-serif" font-size="56" font-weight="800">L</text>
-          </g>
-          <!-- A: Star-Topped Christmas Pine Tree -->
-          <g class="sale-hang-a" filter="url(#bibOfferCutoutShadow)">
-            <line x1="144" y1="0" x2="144" y2="26" stroke="#FFFFFF" stroke-width="2.4"/>
-            <circle cx="144" cy="28" r="2.8" fill="#FFFFFF"/>
-            <polygon points="144,30 148,39 158,40 150,46 153,55 144,50 135,55 138,46 130,40 140,39" fill="#FFFFFF"/>
-            <rect x="142.5" y="53" width="3" height="6" fill="#FFFFFF"/>
-            <polygon points="144,58 164,93 156,93 177,128 167,128 190,168 98,168 121,128 111,128 132,93 124,93" fill="#FFFFFF"/>
-            <rect x="134" y="167" width="20" height="20" fill="#FFFFFF"/>
-            <text x="144" y="152" text-anchor="middle" fill="#C4161E" font-family="'DM Sans', Arial, sans-serif" font-size="56" font-weight="800">A</text>
-          </g>
-          <!-- S: Santa Hat & Beard Ornament -->
-          <g class="sale-hang-s" filter="url(#bibOfferCutoutShadow)">
-            <line x1="62" y1="0" x2="62" y2="60" stroke="#FFFFFF" stroke-width="2.4"/>
-            <circle cx="62" cy="62" r="3.5" fill="#FFFFFF"/>
-            <path d="M27,96 C30,71 46,61 62,61 C79,61 92,74 96,96 L36,96 C31,84 23,82 18,91 Z" fill="#FFFFFF"/>
-            <circle cx="15" cy="94" r="6.8" fill="#FFFFFF"/>
-            <rect x="25" y="94" width="74" height="14" rx="2.5" fill="#FFFFFF"/>
-            <path d="M30,107 L94,107 L97,149 C98,167 76,172 62,181 C48,172 26,167 27,149 Z" fill="#FFFFFF"/>
-            <text x="62" y="153" text-anchor="middle" fill="#C4161E" font-family="'DM Sans', Arial, sans-serif" font-size="55" font-weight="800">S</text>
-          </g>
-        </svg>
-        <div class="bib-xmas-sale-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-        <div class="bib-xmas-merry">MERRY</div>
-        <div class="bib-xmas-christmas">CHRISTMAS</div>
-        <div class="bib-xmas-newyear">&amp; HAPPY NEW YEAR</div>
-      </div>
-      <div class="offers-hero-badge" id="offers-page-badge">🎄 SPECIAL OFFERS &amp; DEALS 🎅</div>
-      <h1 id="offers-page-title">SPECIAL OFFERS</h1>
-      <div class="offers-hero-subtitle" id="offers-page-subtitle">✨ SAVE ON 100% AUTHENTIC SKINCARE ESSENTIALS 🎁</div>
-
-      <!-- CENTERED COUNTDOWN TIMER CARD (Shown when a timed Flash Sale is active) -->
-      <div class="offers-timer-card" id="offers-timer-card" style="display: none;">
-        <div class="offers-timer-label">SALE ENDS IN:</div>
-        <div class="offers-countdown-digits">
-          <div class="countdown-unit">
-            <div class="countdown-digit-pair" id="off-days">
-              <div class="countdown-card-digit">0</div><div class="countdown-card-digit">0</div>
-            </div>
-            <span class="countdown-lbl">DAYS</span>
-          </div>
-          <span class="countdown-sep">:</span>
-          <div class="countdown-unit">
-            <div class="countdown-digit-pair" id="off-hours">
-              <div class="countdown-card-digit">0</div><div class="countdown-card-digit">0</div>
-            </div>
-            <span class="countdown-lbl">HOURS</span>
-          </div>
-          <span class="countdown-sep">:</span>
-          <div class="countdown-unit">
-            <div class="countdown-digit-pair" id="off-mins">
-              <div class="countdown-card-digit">0</div><div class="countdown-card-digit">0</div>
-            </div>
-            <span class="countdown-lbl">MINUTES</span>
-          </div>
-          <span class="countdown-sep">:</span>
-          <div class="countdown-unit">
-            <div class="countdown-digit-pair" id="off-secs">
-              <div class="countdown-card-digit">0</div><div class="countdown-card-digit">0</div>
-            </div>
-            <span class="countdown-lbl">SECONDS</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- OFFERS BODY SECTION -->
   <main class="offers-body">
     <div class="offers-grid-header">
-      <h2>Exclusive Offer Collection (<span id="offers-count">0</span>)</h2>
+      <div class="offers-grid-title-wrap">
+        <h1>Special Offers</h1>
+        <span class="offers-count-pill" id="offers-count">Loading...</span>
+      </div>
+      <p class="offers-grid-sub" id="offers-page-subtitle">Discounted authentic skincare — Koko &amp; COD available</p>
     </div>
 
     <div id="offers-container">
       <div class="offer-product-grid" id="offers-grid">
-        <!-- JS renders products here -->
+        <div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: #888;">
+          <h3>Loading discounted offers...</h3>
+        </div>
       </div>
     </div>
   </main>
@@ -836,8 +783,8 @@
   </a>
 
 
-  <script src="products.js?v=534"></script>
-  <script src="account-nav.js?v=7"></script>
+  <script src="products.js?v=534" defer></script>
+  <script src="account-nav.js?v=7" defer></script>
 
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
@@ -868,6 +815,13 @@
       if (cartClose) cartClose.addEventListener('click', closeAllDrawers);
       if (overlay) overlay.addEventListener('click', closeAllDrawers);
 
+      const mSearchInp = document.getElementById('m-sidebar-search-input');
+      if (mSearchInp) {
+        mSearchInp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && typeof submitMobileSearch === 'function') submitMobileSearch();
+        });
+      }
+
       window.addEventListener('scroll', () => {
         const header = document.getElementById('site-header');
         if (header) header.classList.toggle('scrolled', window.scrollY > 50);
@@ -876,70 +830,15 @@
       // API and Products Logic
       const getApiBaseUrl = () => (window.BASE_URL || (window.location.hostname === 'localhost' ? 'http://localhost:5000/api' : 'https://beautyinbalance.onrender.com/api'));
 
-      let countdownInterval = null;
-
-      function renderDigits(elementId, value) {
-        const el = document.getElementById(elementId);
-        if (!el) return;
-        const str = String(value).padStart(2, '0');
-        const d1 = str.charAt(0);
-        const d2 = str.charAt(1);
-        el.innerHTML = `<div class="countdown-card-digit">${d1}</div><div class="countdown-card-digit">${d2}</div>`;
-      }
-
       function handleNoActiveFlashSale() {
-        if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
         activeSale = null;
         try { localStorage.removeItem('bib_active_sale'); } catch (e) {}
         if (typeof window.syncBibOffersVisibility === 'function') window.syncBibOffersVisibility(null);
-        const timerCard = document.getElementById('offers-timer-card');
-        if (timerCard) timerCard.style.display = 'none';
-        renderDigits('off-days', 0);
-        renderDigits('off-hours', 0);
-        renderDigits('off-mins', 0);
-        renderDigits('off-secs', 0);
-      }
-
-      function updateCountdown(endDateStr) {
-        const end = new Date(endDateStr).getTime();
-        const now = Date.now();
-        const diff = end - now;
-
-        const widget = document.getElementById('sticky-timer-widget');
-        if (widget) { widget.style.display = 'none'; widget.classList.remove('active'); }
-
-        if (isNaN(end) || diff <= 0) {
-          handleNoActiveFlashSale();
-          renderOffersUI();
-          return;
-        }
-
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        const secs = Math.floor((diff % (1000 * 60)) / 1000);
-
-        renderDigits('off-days', days);
-        renderDigits('off-hours', hours);
-        renderDigits('off-mins', mins);
-        renderDigits('off-secs', secs);
-
-        const setTxt = (id, val) => {
-          const el = document.getElementById(id);
-          if (el) el.textContent = String(val).padStart(2, '0');
-        };
-        setTxt('stk-days', days);
-        setTxt('stk-hours', hours);
-        setTxt('stk-mins', mins);
-        setTxt('stk-secs', secs);
       }
 
       function getInstantProducts() {
         if (window.productsData && Array.isArray(window.productsData) && window.productsData.length > 0) {
           return window.productsData;
-        }
-        if (typeof defaultProducts !== 'undefined' && Array.isArray(defaultProducts) && defaultProducts.length > 0) {
-          return defaultProducts;
         }
         try {
           const cached = localStorage.getItem('koko_products_cache');
@@ -948,43 +847,14 @@
             if (Array.isArray(parsed) && parsed.length > 0) return parsed;
           }
         } catch (e) {}
+        if (typeof defaultProducts !== 'undefined' && Array.isArray(defaultProducts) && defaultProducts.length > 0) {
+          return defaultProducts;
+        }
         return [];
       }
 
       let allProducts = getInstantProducts();
       let activeSale = (typeof window.getBibCachedFlashSale === 'function') ? window.getBibCachedFlashSale() : null;
-      let rawSaleConfig = activeSale;
-
-      function applyOfferHeroBanner(saleObj) {
-        const srcObj = saleObj || rawSaleConfig || activeSale;
-        const heroEl = document.getElementById('offers-hero-section') || document.querySelector('.offers-hero');
-        if (!heroEl) return;
-
-        // Mount subtle Image-1 hanging baubles on offers hero right edge
-        if (typeof window.getBibHangingBaublesSVG === 'function' && !heroEl.querySelector('.bib-offers-baubles')) {
-          const strip = document.createElement('div');
-          strip.className = 'bib-xmas-bauble-strip bib-offers-baubles';
-          strip.style.cssText = 'right: 16px; top: 0; opacity: 0.25; transform: scale(0.78); transform-origin: top right;';
-          strip.innerHTML = window.getBibHangingBaublesSVG('#9E0B14');
-          heroEl.insertBefore(strip, heroEl.firstChild);
-        }
-
-        const isMobile = window.innerWidth <= 768;
-        const deskBanner = (srcObj && srcObj.bgBanner) ? String(srcObj.bgBanner).trim() : '';
-        const mobBanner = (srcObj && srcObj.mobileBgBanner) ? String(srcObj.mobileBgBanner).trim() : '';
-        const chosenBanner = isMobile ? (mobBanner || deskBanner) : deskBanner;
-
-        // Keep the radial Christmas crimson backdrop by default so hanging S-A-L-E cutouts stand out clearly
-        if (chosenBanner && chosenBanner !== 'xmas-banner.jpg') {
-          heroEl.style.backgroundImage = `radial-gradient(circle at 50% 38%, rgba(196, 18, 28, 0.82) 0%, rgba(87, 3, 8, 0.9) 100%), url("${chosenBanner}")`;
-          heroEl.style.backgroundSize = 'cover';
-          heroEl.style.backgroundPosition = 'center center';
-        } else {
-          heroEl.style.backgroundImage = 'radial-gradient(circle at 50% 38%, #DC1E26 0%, #A80E16 54%, #570308 100%)';
-        }
-      }
-
-      window.addEventListener('resize', () => applyOfferHeroBanner(activeSale || rawSaleConfig));
 
       function getOfferProductDiscount(p) {
         if (!p) return 0;
@@ -1030,27 +900,6 @@
         if (typeof window.syncBibOffersVisibility === 'function') {
           window.syncBibOffersVisibility(isValidSale ? activeSale : null);
         }
-        applyOfferHeroBanner(isValidSale ? activeSale : null);
-
-        const timerCard = document.getElementById('offers-timer-card');
-        const badgeEl = document.getElementById('offers-page-badge');
-        const titleEl = document.getElementById('offers-page-title');
-        const subEl = document.getElementById('offers-page-subtitle');
-
-        if (isValidSale) {
-          if (timerCard) timerCard.style.display = 'inline-flex';
-          if (badgeEl) badgeEl.textContent = activeSale.badgeText || '⚡ LIMITED TIME FLASH SALE';
-          if (titleEl) titleEl.textContent = activeSale.title || 'FLASH SALE OFFERS';
-          if (subEl) subEl.textContent = activeSale.subtitle || `✨ UP TO ${activeSale.discountPercent || 40}% OFF! 🎁`;
-          if (countdownInterval) clearInterval(countdownInterval);
-          updateCountdown(activeSale.endDate);
-          countdownInterval = setInterval(() => updateCountdown(activeSale.endDate), 1000);
-        } else {
-          if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
-          if (timerCard) timerCard.style.display = 'none';
-          if (badgeEl) badgeEl.textContent = '🎄 SPECIAL OFFERS & DEALS 🎅';
-          if (titleEl) titleEl.textContent = 'SPECIAL OFFERS';
-        }
 
         const pool = (allProducts && allProducts.length > 0) ? allProducts : getInstantProducts();
         if (Array.isArray(pool) && pool.length > 0 && (!window.productsData || window.productsData.length === 0)) {
@@ -1072,15 +921,20 @@
             return b.discount - a.discount;
           });
 
-        if (!isValidSale && subEl) {
+        const subEl = document.getElementById('offers-page-subtitle');
+        if (subEl) {
           const maxDisc = displayProducts.reduce((m, e) => Math.max(m, e.discount), 0);
           subEl.textContent = maxDisc > 0
-            ? `✨ EXCLUSIVE DISCOUNTED DEALS — UP TO ${maxDisc}% OFF! 🎁`
-            : '✨ SAVE ON 100% AUTHENTIC SKINCARE ESSENTIALS 🎁';
+            ? `Up to ${maxDisc}% OFF on authentic skincare — Koko & COD available`
+            : 'Discounted authentic skincare — Koko & COD available';
         }
 
         const countEl = document.getElementById('offers-count');
-        if (countEl) countEl.textContent = displayProducts.length;
+        if (countEl) {
+          countEl.textContent = (!dbCatalogLoaded && displayProducts.length === 0)
+            ? 'Loading...'
+            : `${displayProducts.length} ${displayProducts.length === 1 ? 'Product' : 'Products'}`;
+        }
 
         const grid = document.getElementById('offers-grid');
         if (grid) {
@@ -1172,7 +1026,6 @@
           : { ok: false, active: false, sale: null, rawSale: null };
         if (res.active && res.sale) {
           activeSale = res.sale;
-          rawSaleConfig = res.rawSale || res.sale;
           renderOffersUI();
         } else {
           handleNoActiveFlashSale();
