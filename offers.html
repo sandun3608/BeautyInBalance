@@ -833,7 +833,6 @@
       function handleNoActiveFlashSale() {
         activeSale = null;
         try { localStorage.removeItem('bib_active_sale'); } catch (e) {}
-        if (typeof window.syncBibOffersVisibility === 'function') window.syncBibOffersVisibility(null);
       }
 
       function getInstantProducts() {
@@ -894,13 +893,12 @@
       }
 
       let dbCatalogLoaded = Boolean(window.DB_FETCH_COMPLETED);
+      let isRenderingOffers = false;
 
       function renderOffersUI() {
-        const isValidSale = (typeof window.isBibFlashSaleActive === 'function') && window.isBibFlashSaleActive(activeSale);
-        if (typeof window.syncBibOffersVisibility === 'function') {
-          window.syncBibOffersVisibility(isValidSale ? activeSale : null);
-        }
-
+        if (isRenderingOffers) return;
+        isRenderingOffers = true;
+        try {
         const pool = (allProducts && allProducts.length > 0) ? allProducts : getInstantProducts();
         if (Array.isArray(pool) && pool.length > 0 && (!window.productsData || window.productsData.length === 0)) {
           window.productsData = pool;
@@ -993,6 +991,9 @@
             }).join('');
           }
         }
+        } finally {
+          isRenderingOffers = false;
+        }
       }
 
       window.renderProducts = function(prods) {
@@ -1013,7 +1014,6 @@
 
       window.addEventListener('bib:flash-sale-updated', (e) => {
         activeSale = (e.detail && e.detail.active && e.detail.sale) ? e.detail.sale : null;
-        if (!activeSale) handleNoActiveFlashSale();
         renderOffersUI();
       });
 
