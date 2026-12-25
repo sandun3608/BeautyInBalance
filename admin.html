@@ -2841,6 +2841,63 @@
                     </div>
                   </div>
 
+                  <!-- Applicable Product Categories & Brands Selector -->
+                  <div id="cpn-scope-box" style="background: #faf9f7; border: 1.5px solid #e7e1d8; border-radius: 14px; padding: 18px 20px; margin-bottom: 20px; transition: border-color 0.2s, box-shadow 0.2s;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+                      <div>
+                        <label style="display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #52525b; margin-bottom: 3px;">🎯 Applicable Product Categories &amp; Brands</label>
+                        <div style="font-size: 12px; color: #71717a;">Choose whether this coupon works on all products or only selected categories / brands.</div>
+                      </div>
+                      <div style="display: inline-flex; background: #ede9e2; padding: 4px; border-radius: 10px; gap: 4px;">
+                        <button type="button" id="cpn-scope-btn-all" onclick="window.setCouponScopeMode('all')"
+                          style="padding: 7px 14px; border: none; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; background: #18181b; color: #fff; transition: 0.18s;">
+                          🌐 All Products
+                        </button>
+                        <button type="button" id="cpn-scope-btn-specific" onclick="window.setCouponScopeMode('specific')"
+                          style="padding: 7px 14px; border: none; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer; background: transparent; color: #52525b; transition: 0.18s;">
+                          🏷️ Specific Categories / Brands
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Live Eligible Match Indicator -->
+                    <div id="cpn-scope-summary-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px 13px; border-radius: 10px; background: #f4f4f5; border: 1px solid #e4e4e7; margin-bottom: 14px; font-size: 12.5px; font-weight: 700; color: #3f3f46;">
+                      <span id="cpn-scope-match-text">✓ Valid for all products across all categories &amp; brands</span>
+                      <button type="button" id="cpn-scope-clear-btn" onclick="window.clearCouponScopeSelection()" style="display: none; padding: 3px 10px; border-radius: 6px; border: 1px solid #d4d4d8; background: #fff; color: #52525b; font-size: 11px; font-weight: 700; cursor: pointer;">✕ Clear Selection</button>
+                    </div>
+
+                    <!-- Two-column Category & Brand Chip Picker -->
+                    <div id="cpn-scope-picker-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+                      <!-- Product Categories Column -->
+                      <div style="background: #ffffff; border: 1px solid #e7e5e4; border-radius: 12px; padding: 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                          <span style="font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #92400e;">📂 Product Categories</span>
+                          <div style="display: flex; gap: 8px;">
+                            <button type="button" onclick="window.selectAllCouponScope('categories')" style="background: none; border: none; padding: 0; font-size: 11px; font-weight: 700; color: #b45309; cursor: pointer; text-decoration: underline;">All</button>
+                            <button type="button" onclick="window.clearCouponScopeGroup('categories')" style="background: none; border: none; padding: 0; font-size: 11px; font-weight: 700; color: #71717a; cursor: pointer;">Clear</button>
+                          </div>
+                        </div>
+                        <div id="cpn-category-chips" style="display: flex; flex-wrap: wrap; gap: 7px;">
+                          <span style="font-size: 12px; color: #a1a1aa;">Loading categories...</span>
+                        </div>
+                      </div>
+
+                      <!-- Brands Column -->
+                      <div style="background: #ffffff; border: 1px solid #e7e5e4; border-radius: 12px; padding: 14px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                          <span style="font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #6b21a8;">🏷️ Brands</span>
+                          <div style="display: flex; gap: 8px;">
+                            <button type="button" onclick="window.selectAllCouponScope('brands')" style="background: none; border: none; padding: 0; font-size: 11px; font-weight: 700; color: #7c3aed; cursor: pointer; text-decoration: underline;">All</button>
+                            <button type="button" onclick="window.clearCouponScopeGroup('brands')" style="background: none; border: none; padding: 0; font-size: 11px; font-weight: 700; color: #71717a; cursor: pointer;">Clear</button>
+                          </div>
+                        </div>
+                        <div id="cpn-brand-chips" style="display: flex; flex-wrap: wrap; gap: 7px;">
+                          <span style="font-size: 12px; color: #a1a1aa;">Loading brands...</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                   <!-- Optional Controls Row -->
                   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; padding-top: 16px; border-top: 1px dashed #e4e4e7; margin-bottom: 20px;">
                     <div>
@@ -2895,6 +2952,7 @@
                       <tr>
                         <th>Coupon Code</th>
                         <th>Discount</th>
+                        <th>Valid For</th>
                         <th>Status</th>
                         <th>Expiry Date</th>
                         <th>Usage</th>
@@ -2903,7 +2961,7 @@
                       </tr>
                     </thead>
                     <tbody id="admin-coupons-tbody">
-                      <tr><td colspan="7" style="text-align: center; padding: 36px; color: #888;">Loading coupon codes...</td></tr>
+                      <tr><td colspan="8" style="text-align: center; padding: 36px; color: #888;">Loading coupon codes...</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -7246,7 +7304,7 @@
     </div>
 
   <script src="config.js?v=25"></script>
-  <script src="products.js?v=535"></script>
+  <script src="products.js?v=536"></script>
   <script>
     console.log("BiB Admin: DOM Logic Attached");
     let editingId = null;
@@ -11680,6 +11738,325 @@
     (function() {
       let adminCouponsList = [];
       let activeCouponFilter = 'all';
+      let couponScopeMode = 'all'; // 'all' | 'specific'
+      let couponScopeOptions = { totalProducts: 0, categories: [], brands: [], pairs: [] };
+      const selectedCouponCategories = new Set();
+      const selectedCouponBrands = new Set();
+
+      const CPN_CATEGORY_LABELS = {
+        'cleansers': 'Cleansers',
+        'serums': 'Serums',
+        'moisturizers': 'Moisturizers',
+        'sun care': 'Sun Care',
+        'acids': 'Exfoliating Acids',
+        'retinoids': 'Retinoids',
+        'bodycare': 'Body Care',
+        'haircare': 'Hair Care',
+        'targeted': 'Targeted Treatments',
+        'eye-care': 'Eye Care',
+        'lip': 'Lip Care',
+        'supplement': 'Supplements',
+        'skincare': 'Skincare',
+        'skincare toner': 'Skincare Toner',
+        'face-oils': 'Face Oils',
+        'acne care': 'Acne Care',
+        'glow': 'Glow & Brightening',
+        'dry': 'Dry & Dehydrated',
+        'oil': 'Oil Control',
+        'sensitive': 'Sensitive Skin',
+        'aging': 'Anti-Aging',
+        'night': 'Night Care',
+        'makeup': 'Makeup'
+      };
+
+      const CPN_BRAND_LABELS = {
+        'ordinary': 'The Ordinary',
+        'cerave': 'CeraVe',
+        'cetaphil': 'Cetaphil',
+        'dr. rashel': 'Dr. Rashel',
+        'cool-vita': 'Cool-Vita',
+        'la roche-posay': 'La Roche-Posay',
+        'cosrx': 'COSRX',
+        'neutrogena': 'Neutrogena',
+        'centellian24': 'Centellian24',
+        'vaseline': 'Vaseline',
+        'manee': 'Manee',
+        'celimax': 'Celimax',
+        'perfectil': 'Perfectil',
+        'joseon': 'Beauty of Joseon',
+        'skin1004': 'Skin1004',
+        'dr. althea': 'Dr. Althea',
+        'vatika': 'Vatika',
+        'vitabiotics': 'Vitabiotics'
+      };
+
+      function toTitleCaseLabel(str) {
+        return String(str || '').trim().replace(/[-_]+/g, ' ').replace(/\s+/g, ' ')
+          .split(' ').filter(Boolean)
+          .map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+      }
+
+      function normalizeCpnCategoryKey(raw) {
+        if (!raw) return '';
+        const lower = String(raw).trim().toLowerCase().replace(/\s+/g, ' ');
+        if (!lower) return '';
+        if (lower === 'lip' || lower === 'lips' || lower === 'lip care' || lower === 'lip-care') return 'lip';
+        if (lower === 'eye' || lower === 'eye-care' || lower === 'eye care') return 'eye-care';
+        if (lower === 'body' || lower === 'bodycare' || lower === 'body care' || lower === 'body-care') return 'bodycare';
+        if (lower === 'hair' || lower === 'haircare' || lower === 'hair care' || lower === 'hair-care' || lower === 'hair-lash') return 'haircare';
+        if (lower === 'sunscreen' || lower === 'sunscreens' || lower === 'sun care' || lower === 'sun-care') return 'sun care';
+        if (lower === 'acids' || lower === 'exfoliants' || lower === 'exfoliating acids') return 'acids';
+        if (lower === 'acne' || lower === 'acne care' || lower === 'acne-care') return 'acne care';
+        if (lower === 'supplement' || lower === 'supplements' || lower === 'beauty supplements') return 'supplement';
+        if (lower === 'cleanser' || lower === 'cleansers' || lower === 'cleansers & washes') return 'cleansers';
+        if (lower === 'serum' || lower === 'serums' || lower === 'serums & essences' || lower === 'serums & hydration') return 'serums';
+        if (lower === 'moisturizer' || lower === 'moisturizers' || lower === 'moisturizers & creams') return 'moisturizers';
+        if (lower === 'retinoid' || lower === 'retinoids' || lower === 'retinoids & anti-aging') return 'retinoids';
+        if (lower === 'targeted' || lower === 'targeted care' || lower === 'targeted treatments') return 'targeted';
+        if (lower === 'face oil' || lower === 'face oils' || lower === 'face-oils') return 'face-oils';
+        return lower;
+      }
+
+      function normalizeCpnBrandKey(raw) {
+        if (!raw) return '';
+        const lower = String(raw).trim().toLowerCase().replace(/\s+/g, ' ');
+        if (!lower) return '';
+        if (lower === 'ordinary' || lower === 'the ordinary') return 'ordinary';
+        if (lower === 'dr. rashel' || lower === 'dr rashel' || lower === 'dr.rashel') return 'dr. rashel';
+        if (lower === 'cool-vita' || lower === 'cool vita' || lower === 'coolvita') return 'cool-vita';
+        if (lower === 'nutrogena' || lower === 'neutrogena') return 'neutrogena';
+        if (lower === 'vaseline' || lower === 'vaseling') return 'vaseline';
+        if (lower === 'la roche-posay' || lower === 'laroche posay' || lower === 'la roche posay') return 'la roche-posay';
+        if (lower === 'joseon' || lower.includes('beauty of joseon')) return 'joseon';
+        if (lower === 'dr. althea' || lower === 'dr althea' || lower === 'dr.althea') return 'dr. althea';
+        return lower;
+      }
+
+      function formatCpnCategoryLabel(key) {
+        const k = normalizeCpnCategoryKey(key);
+        return CPN_CATEGORY_LABELS[k] || toTitleCaseLabel(k);
+      }
+
+      function formatCpnBrandLabel(key) {
+        const k = normalizeCpnBrandKey(key);
+        return CPN_BRAND_LABELS[k] || toTitleCaseLabel(k);
+      }
+
+      function buildScopeOptionsFromLocalProducts() {
+        const prods = Array.isArray(window.productsData) ? window.productsData : [];
+        if (prods.length === 0) return null;
+        const catCounts = new Map();
+        const brandCounts = new Map();
+        const pairs = [];
+        prods.forEach(p => {
+          const cKey = normalizeCpnCategoryKey(p.filter);
+          const bKey = normalizeCpnBrandKey(p.cat);
+          if (cKey) catCounts.set(cKey, (catCounts.get(cKey) || 0) + 1);
+          if (bKey) brandCounts.set(bKey, (brandCounts.get(bKey) || 0) + 1);
+          pairs.push([bKey, cKey]);
+        });
+        return {
+          totalProducts: prods.length,
+          categories: Array.from(catCounts.entries())
+            .map(([key, count]) => ({ key, label: formatCpnCategoryLabel(key), count }))
+            .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
+          brands: Array.from(brandCounts.entries())
+            .map(([key, count]) => ({ key, label: formatCpnBrandLabel(key), count }))
+            .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
+          pairs
+        };
+      }
+
+      function countScopeMatchingProducts() {
+        const pairs = Array.isArray(couponScopeOptions.pairs) ? couponScopeOptions.pairs : [];
+        if (couponScopeMode === 'all' || (selectedCouponCategories.size === 0 && selectedCouponBrands.size === 0)) {
+          return couponScopeOptions.totalProducts || pairs.length;
+        }
+        let count = 0;
+        for (const pair of pairs) {
+          const bKey = pair[0] || '';
+          const cKey = pair[1] || '';
+          const catOk = selectedCouponCategories.size === 0 || (cKey && selectedCouponCategories.has(cKey));
+          const brandOk = selectedCouponBrands.size === 0 || (bKey && selectedCouponBrands.has(bKey));
+          if (catOk && brandOk) count++;
+        }
+        return count;
+      }
+
+      function renderCouponScopeUI() {
+        const box = document.getElementById('cpn-scope-box');
+        const btnAll = document.getElementById('cpn-scope-btn-all');
+        const btnSpec = document.getElementById('cpn-scope-btn-specific');
+        const summaryBar = document.getElementById('cpn-scope-summary-bar');
+        const matchText = document.getElementById('cpn-scope-match-text');
+        const clearBtn = document.getElementById('cpn-scope-clear-btn');
+        const catWrap = document.getElementById('cpn-category-chips');
+        const brandWrap = document.getElementById('cpn-brand-chips');
+
+        const isSpecific = couponScopeMode === 'specific';
+        if (btnAll) {
+          btnAll.style.background = !isSpecific ? '#18181b' : 'transparent';
+          btnAll.style.color = !isSpecific ? '#fff' : '#52525b';
+        }
+        if (btnSpec) {
+          btnSpec.style.background = isSpecific ? '#c5965a' : 'transparent';
+          btnSpec.style.color = isSpecific ? '#fff' : '#52525b';
+        }
+        if (box) {
+          box.style.borderColor = isSpecific ? '#c5965a' : '#e7e1d8';
+          box.style.boxShadow = isSpecific ? '0 4px 16px rgba(197, 150, 90, 0.14)' : 'none';
+        }
+
+        const catSel = Array.from(selectedCouponCategories);
+        const brandSel = Array.from(selectedCouponBrands);
+        const hasAny = catSel.length > 0 || brandSel.length > 0;
+        const matchCount = countScopeMatchingProducts();
+
+        if (clearBtn) {
+          clearBtn.style.display = hasAny ? 'inline-block' : 'none';
+        }
+
+        if (summaryBar && matchText) {
+          if (!isSpecific) {
+            summaryBar.style.background = '#f4f4f5';
+            summaryBar.style.borderColor = '#e4e4e7';
+            summaryBar.style.color = '#3f3f46';
+            const totalHint = couponScopeOptions.totalProducts > 0 ? ` (${couponScopeOptions.totalProducts} products)` : '';
+            matchText.textContent = `✓ Valid for All Products across all categories & brands${totalHint}`;
+          } else if (!hasAny) {
+            summaryBar.style.background = '#fffbeb';
+            summaryBar.style.borderColor = '#fcd34d';
+            summaryBar.style.color = '#92400e';
+            matchText.textContent = '👆 Select one or more Product Categories and/or Brands below';
+          } else if (matchCount === 0 && couponScopeOptions.pairs.length > 0) {
+            summaryBar.style.background = '#fef2f2';
+            summaryBar.style.borderColor = '#fca5a5';
+            summaryBar.style.color = '#b91c1c';
+            matchText.textContent = '⚠️ 0 products currently match BOTH the selected Category & Brand combination!';
+          } else {
+            summaryBar.style.background = '#f0fdf4';
+            summaryBar.style.borderColor = '#86efac';
+            summaryBar.style.color = '#166534';
+            const catNames = catSel.map(formatCpnCategoryLabel).join(', ');
+            const brandNames = brandSel.map(formatCpnBrandLabel).join(', ');
+            let scopeDesc = '';
+            if (catNames && brandNames) scopeDesc = `${catNames} from ${brandNames}`;
+            else if (catNames) scopeDesc = `Categories: ${catNames}`;
+            else scopeDesc = `Brands: ${brandNames}`;
+            const prodText = couponScopeOptions.pairs.length > 0 ? `${matchCount} matching ${matchCount === 1 ? 'product' : 'products'} • ` : '';
+            matchText.textContent = `✓ ${prodText}Valid only for ${scopeDesc}`;
+          }
+        }
+
+        if (catWrap) {
+          if (!couponScopeOptions.categories || couponScopeOptions.categories.length === 0) {
+            catWrap.innerHTML = `<span style="font-size: 12px; color: #a1a1aa;">No product categories found yet.</span>`;
+          } else {
+            catWrap.innerHTML = couponScopeOptions.categories.map(c => {
+              const active = selectedCouponCategories.has(c.key);
+              const safeKey = escHtml(c.key).replace(/'/g, "\\'");
+              return `<button type="button" onclick="window.toggleCouponScopeChip('categories', '${safeKey}')"
+                style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;transition:0.15s;border:1.5px solid ${active ? '#c5965a' : '#e4e4e7'};background:${active ? '#fdf3e3' : '#fafafa'};color:${active ? '#7c4d14' : '#3f3f46'};">
+                <span>${active ? '✓' : '+'} ${escHtml(c.label)}</span>
+                <span style="font-size:10.5px;padding:1px 6px;border-radius:999px;background:${active ? '#c5965a' : '#e4e4e7'};color:${active ? '#fff' : '#52525b'};">${c.count}</span>
+              </button>`;
+            }).join('');
+          }
+        }
+
+        if (brandWrap) {
+          if (!couponScopeOptions.brands || couponScopeOptions.brands.length === 0) {
+            brandWrap.innerHTML = `<span style="font-size: 12px; color: #a1a1aa;">No brands found yet.</span>`;
+          } else {
+            brandWrap.innerHTML = couponScopeOptions.brands.map(b => {
+              const active = selectedCouponBrands.has(b.key);
+              const safeKey = escHtml(b.key).replace(/'/g, "\\'");
+              return `<button type="button" onclick="window.toggleCouponScopeChip('brands', '${safeKey}')"
+                style="display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;transition:0.15s;border:1.5px solid ${active ? '#7c3aed' : '#e4e4e7'};background:${active ? '#f3e8ff' : '#fafafa'};color:${active ? '#5b21b6' : '#3f3f46'};">
+                <span>${active ? '✓' : '+'} ${escHtml(b.label)}</span>
+                <span style="font-size:10.5px;padding:1px 6px;border-radius:999px;background:${active ? '#7c3aed' : '#e4e4e7'};color:${active ? '#fff' : '#52525b'};">${b.count}</span>
+              </button>`;
+            }).join('');
+          }
+        }
+      }
+
+      window.setCouponScopeMode = function(mode) {
+        couponScopeMode = mode === 'specific' ? 'specific' : 'all';
+        if (couponScopeMode === 'all') {
+          selectedCouponCategories.clear();
+          selectedCouponBrands.clear();
+        }
+        renderCouponScopeUI();
+      };
+
+      window.toggleCouponScopeChip = function(group, key) {
+        const targetSet = group === 'brands' ? selectedCouponBrands : selectedCouponCategories;
+        if (targetSet.has(key)) {
+          targetSet.delete(key);
+        } else {
+          targetSet.add(key);
+          couponScopeMode = 'specific';
+        }
+        renderCouponScopeUI();
+      };
+
+      window.selectAllCouponScope = function(group) {
+        couponScopeMode = 'specific';
+        if (group === 'brands') {
+          (couponScopeOptions.brands || []).forEach(b => selectedCouponBrands.add(b.key));
+        } else {
+          (couponScopeOptions.categories || []).forEach(c => selectedCouponCategories.add(c.key));
+        }
+        renderCouponScopeUI();
+      };
+
+      window.clearCouponScopeGroup = function(group) {
+        if (group === 'brands') selectedCouponBrands.clear();
+        else selectedCouponCategories.clear();
+        renderCouponScopeUI();
+      };
+
+      window.clearCouponScopeSelection = function() {
+        selectedCouponCategories.clear();
+        selectedCouponBrands.clear();
+        couponScopeMode = 'all';
+        renderCouponScopeUI();
+      };
+
+      async function fetchCouponScopeOptions() {
+        const localOpt = buildScopeOptionsFromLocalProducts();
+        if (localOpt && couponScopeOptions.categories.length === 0) {
+          couponScopeOptions = localOpt;
+          renderCouponScopeUI();
+        }
+
+        const token = getAuthToken();
+        if (!token) {
+          renderCouponScopeUI();
+          return;
+        }
+        try {
+          const res = await fetch(`${getApiBase()}/coupons/options?cb=${Date.now()}`, {
+            cache: 'no-store',
+            headers: { 'Authorization': 'Bearer ' + token }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && (Array.isArray(data.categories) || Array.isArray(data.brands))) {
+              couponScopeOptions = {
+                totalProducts: Number(data.totalProducts || 0),
+                categories: Array.isArray(data.categories) ? data.categories : [],
+                brands: Array.isArray(data.brands) ? data.brands : [],
+                pairs: Array.isArray(data.pairs) ? data.pairs : []
+              };
+            }
+          }
+        } catch (err) {
+          console.warn('Could not load coupon scope options:', err);
+        }
+        renderCouponScopeUI();
+      }
 
       function getApiBase() {
         return window.BASE_URL || (typeof BASE_URL !== 'undefined' ? BASE_URL : '/api');
@@ -11832,14 +12209,16 @@
           if (activeCouponFilter === 'expired' && st !== 'expired' && st !== 'limit_reached') return false;
           if (activeCouponFilter === 'cancelled' && st !== 'cancelled') return false;
           if (q) {
-            const hay = `${c.code || ''} ${c.note || ''}`.toLowerCase();
+            const catSearch = (c.applicableCategoryLabels || c.applicableCategories || []).join(' ');
+            const brandSearch = (c.applicableBrandLabels || c.applicableBrands || []).join(' ');
+            const hay = `${c.code || ''} ${c.note || ''} ${catSearch} ${brandSearch} ${c.restrictionSummary || ''}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
         });
 
         if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 38px 16px; color: #71717a; font-size: 13.5px;">No coupon codes found${activeCouponFilter !== 'all' ? ' for this filter' : ''}. Generate one above!</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 38px 16px; color: #71717a; font-size: 13.5px;">No coupon codes found${activeCouponFilter !== 'all' ? ' for this filter' : ''}. Generate one above!</td></tr>`;
           return;
         }
 
@@ -11893,6 +12272,29 @@
           const safeCode = escHtml(c.code);
           const safeId = escHtml(c._id);
 
+          const cCats = Array.isArray(c.applicableCategories) ? c.applicableCategories : [];
+          const cBrands = Array.isArray(c.applicableBrands) ? c.applicableBrands : [];
+          const cCatLabels = Array.isArray(c.applicableCategoryLabels) && c.applicableCategoryLabels.length === cCats.length
+            ? c.applicableCategoryLabels
+            : cCats.map(formatCpnCategoryLabel);
+          const cBrandLabels = Array.isArray(c.applicableBrandLabels) && c.applicableBrandLabels.length === cBrands.length
+            ? c.applicableBrandLabels
+            : cBrands.map(formatCpnBrandLabel);
+
+          let validForHtml = '';
+          if (cCatLabels.length === 0 && cBrandLabels.length === 0) {
+            validForHtml = `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#f4f4f5;color:#52525b;">🌐 All Products</span>`;
+          } else {
+            const badges = [];
+            cCatLabels.forEach(lbl => {
+              badges.push(`<span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #fde68a;">📂 ${escHtml(lbl)}</span>`);
+            });
+            cBrandLabels.forEach(lbl => {
+              badges.push(`<span style="display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;background:#f3e8ff;color:#6b21a8;border:1px solid #e9d5ff;">🏷️ ${escHtml(lbl)}</span>`);
+            });
+            validForHtml = `<div style="display:flex;flex-wrap:wrap;gap:4px;max-width:230px;">${badges.join('')}</div>`;
+          }
+
           return `
             <tr style="${st !== 'active' ? 'opacity: 0.78;' : ''}">
               <td data-label="Coupon Code">
@@ -11908,6 +12310,7 @@
                 <div style="font-weight:800;font-size:14px;color:#18181b;">${discDisplay}</div>
                 ${minOrderHint}
               </td>
+              <td data-label="Valid For">${validForHtml}</td>
               <td data-label="Status">${statusBadge}</td>
               <td data-label="Expiry Date">
                 <div style="font-weight:600;font-size:13px;color:#18181b;">${expFormatted}</div>
@@ -11962,6 +12365,7 @@
 
       window.fetchAdminCoupons = async function() {
         initCouponDateInput();
+        fetchCouponScopeOptions();
         const tbody = document.getElementById('admin-coupons-tbody');
         const token = getAuthToken();
         if (!token) return;
@@ -11984,7 +12388,7 @@
         } catch (err) {
           console.error('Failed to load coupons:', err);
           if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:30px;color:#ef4444;">Failed to load coupons (${escHtml(err.message)}). <button type="button" onclick="window.fetchAdminCoupons()" style="margin-left:8px;padding:4px 10px;border-radius:6px;border:1px solid #ddd;cursor:pointer;">Retry</button></td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:#ef4444;">Failed to load coupons (${escHtml(err.message)}). <button type="button" onclick="window.fetchAdminCoupons()" style="margin-left:8px;padding:4px 10px;border-radius:6px;border:1px solid #ddd;cursor:pointer;">Retry</button></td></tr>`;
           }
         }
       };
@@ -12005,6 +12409,8 @@
         const discountType = typeInput?.value === 'fixed' ? 'fixed' : 'percent';
         const discountValue = parseFloat(valInput?.value || '');
         const expiresAt = (expInput?.value || '').trim();
+        const applicableCategories = couponScopeMode === 'specific' ? Array.from(selectedCouponCategories) : [];
+        const applicableBrands = couponScopeMode === 'specific' ? Array.from(selectedCouponBrands) : [];
 
         if (!Number.isFinite(discountValue) || discountValue <= 0) {
           if (fb) { fb.style.color = '#dc2626'; fb.textContent = 'Please enter a valid discount amount.'; }
@@ -12017,6 +12423,15 @@
         if (!expiresAt) {
           if (fb) { fb.style.color = '#dc2626'; fb.textContent = 'Please select an expiry date.'; }
           return;
+        }
+        if (couponScopeMode === 'specific' && applicableCategories.length === 0 && applicableBrands.length === 0) {
+          if (fb) { fb.style.color = '#dc2626'; fb.textContent = 'Please select at least one Product Category or Brand (or choose "All Products").'; }
+          return;
+        }
+        if (couponScopeMode === 'specific' && couponScopeOptions.pairs.length > 0 && countScopeMatchingProducts() === 0) {
+          if (!confirm('Currently 0 products match BOTH the selected Brand(s) and Category(ies). Are you sure you want to create this coupon?')) {
+            return;
+          }
         }
 
         if (btn) { btn.disabled = true; btn.textContent = 'Creating...'; }
@@ -12037,6 +12452,8 @@
               expiresAt,
               minOrderAmount: minInput && minInput.value !== '' ? Number(minInput.value) : 0,
               maxUses: maxInput && maxInput.value !== '' ? Number(maxInput.value) : null,
+              applicableCategories,
+              applicableBrands,
               note: (noteInput?.value || '').trim()
             })
           });
@@ -12055,6 +12472,7 @@
           if (minInput) minInput.value = '';
           if (maxInput) maxInput.value = '';
           if (noteInput) noteInput.value = '';
+          window.clearCouponScopeSelection();
 
           if (fb) {
             fb.style.color = '#16a34a';
@@ -12130,7 +12548,19 @@
         }
       };
 
-      document.addEventListener('DOMContentLoaded', initCouponDateInput);
+      document.addEventListener('DOMContentLoaded', () => {
+        initCouponDateInput();
+        renderCouponScopeUI();
+      });
+      window.addEventListener('bib:products-updated', () => {
+        if (couponScopeOptions.pairs.length === 0) {
+          const localOpt = buildScopeOptionsFromLocalProducts();
+          if (localOpt) {
+            couponScopeOptions = localOpt;
+            renderCouponScopeUI();
+          }
+        }
+      });
     })();
   </script>
 </body>

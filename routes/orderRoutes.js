@@ -35,6 +35,7 @@ const verifyOrderPricing = async (rawItems, paymentMethod, clientShippingPrice, 
     const isKoko = paymentMethod === 'Koko';
 
     const verifiedItems = [];
+    const couponEvalItems = [];
     let itemsSubtotal = 0;
 
     for (const item of rawItems) {
@@ -119,6 +120,15 @@ const verifyOrderPricing = async (rawItems, paymentMethod, clientShippingPrice, 
             qty,
             price: verifiedUnitPrice
         });
+        couponEvalItems.push({
+            product: rawProdRef,
+            name: item.name,
+            qty,
+            price: verifiedUnitPrice,
+            _metaResolved: Boolean(dbProduct),
+            _resolvedCat: dbProduct ? String(dbProduct.cat || '') : '',
+            _resolvedFilter: dbProduct ? String(dbProduct.filter || '') : ''
+        });
     }
 
     const verifiedShippingPrice = (shippingFeeDoc && shippingFeeDoc.value != null && !isNaN(Number(shippingFeeDoc.value)))
@@ -130,7 +140,7 @@ const verifyOrderPricing = async (rawItems, paymentMethod, clientShippingPrice, 
     let appliedCouponDocId = null;
 
     if (rawCouponCode && String(rawCouponCode).trim()) {
-        const couponCheck = await evaluateCouponServerSide(rawCouponCode, itemsSubtotal);
+        const couponCheck = await evaluateCouponServerSide(rawCouponCode, itemsSubtotal, couponEvalItems);
         if (!couponCheck.valid) {
             return {
                 couponError: couponCheck.message || 'Invalid coupon code.',

@@ -1737,6 +1737,8 @@ function patchProductsWithLivePrices(triggerRenders = true) {
             patchedCount++;
             return {
                 ...prod,
+                cat: liveRec.cat !== undefined ? liveRec.cat : prod.cat,
+                filter: liveRec.filter !== undefined ? liveRec.filter : prod.filter,
                 price: liveRec.price !== undefined ? Number(liveRec.price) : prod.price,
                 discount: liveRec.discount !== undefined ? Number(liveRec.discount) : prod.discount,
                 stock: liveRec.stock !== undefined ? liveRec.stock : prod.stock,

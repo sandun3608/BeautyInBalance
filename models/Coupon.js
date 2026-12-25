@@ -45,6 +45,14 @@ const couponSchema = new mongoose.Schema({
         default: 0,
         min: 0
     },
+    applicableCategories: {
+        type: [String],
+        default: []
+    },
+    applicableBrands: {
+        type: [String],
+        default: []
+    },
     note: {
         type: String,
         default: '',

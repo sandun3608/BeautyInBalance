@@ -80,7 +80,7 @@ router.get('/live-prices', async (req, res) => {
         }
 
         const [products, settings] = await Promise.all([
-            Product.find(query, '_id id name price discount stock variants updatedAt').lean(),
+            Product.find(query, '_id id name cat filter price discount stock variants updatedAt').lean(),
             Setting.find({ key: { $in: ['flash_sale', 'shippingFee'] } }).lean().catch(() => [])
         ]);
 
@@ -104,6 +104,8 @@ router.get('/live-prices', async (req, res) => {
                     _id: p._id,
                     id: p.id,
                     name: p.name,
+                    cat: p.cat || '',
+                    filter: p.filter || '',
                     price: p.price,
                     discount: p.discount || 0,
                     stock: p.stock,
