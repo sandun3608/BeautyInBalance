@@ -14,7 +14,7 @@
   <title>Category | Beauty in Balance</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="styles.css?v=463499">
-  <script src="config.js?v=24"></script>
+  <script src="config.js?v=25"></script>
   <style>
     /* ── PREMIUM CATEGORY OVERRIDES ── */
     :root {
@@ -548,7 +548,7 @@
   </footer>
 
   <script src="category-data.js"></script>
-  <script src="products.js?v=534"></script>
+  <script src="products.js?v=535"></script>
   <script>
     const $ = id => document.getElementById(id);
 
@@ -587,6 +587,10 @@
 
     // Filter and Render Products
     window.renderCategoryProducts = () => {
+      if (!window.BIB_LIVE_PRICES_READY && !window.DB_FETCH_COMPLETED) {
+        $('product-grid').innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 80px 20px; opacity:0.6;">Loading latest prices...</div>`;
+        return;
+      }
       const allProducts = window.productsData || [];
       const filtered = allProducts.filter(p => {
         const pFilter = (p.filter || '').toLowerCase();
@@ -653,8 +657,11 @@
     };
 
     // Initial Trigger
+    window.addEventListener('bib:live-prices-ready', () => {
+      if (typeof window.renderCategoryProducts === 'function') window.renderCategoryProducts();
+    });
     document.addEventListener('DOMContentLoaded', () => {
-      setTimeout(renderCategoryProducts, 500); 
+      renderCategoryProducts();
     });
 
     const overlay = $('overlay');

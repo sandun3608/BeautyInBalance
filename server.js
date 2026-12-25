@@ -5,6 +5,7 @@ const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const path = require('path');
+const zlib = require('zlib');
 
 const app = express();
 app.set('trust proxy', true);
@@ -65,6 +66,36 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ limit: '20mb', extended: true }));
+
+// Lightweight gzip compression for /api JSON responses
+app.use('/api', (req, res, next) => {
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    if (!acceptEncoding.includes('gzip')) return next();
+    const origJson = res.json.bind(res);
+    res.json = function(body) {
+        try {
+            const jsonStr = JSON.stringify(body);
+            if (!jsonStr || jsonStr.length < 1024) {
+                return origJson(body);
+            }
+            zlib.gzip(Buffer.from(jsonStr, 'utf8'), (err, compressed) => {
+                if (err || res.headersSent) {
+                    if (!res.headersSent) origJson(body);
+                    return;
+                }
+                res.setHeader('Content-Encoding', 'gzip');
+                res.setHeader('Vary', 'Accept-Encoding');
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                res.setHeader('Content-Length', compressed.length);
+                res.end(compressed);
+            });
+            return res;
+        } catch (e) {
+            return origJson(body);
+        }
+    };
+    next();
+});
 
 // Express Middleware: Ensure DB is connected before processing API requests
 app.use(async (req, res, next) => {
@@ -139,7 +170,7 @@ app.use((req, res, next) => {
 // Prevent browser caching of HTML files so they always get the latest version tags
 app.use(express.static(path.join(__dirname, '.'), {
     setHeaders: (res, filepath) => {
-        if (filepath.endsWith('.html') || filepath.endsWith('products.js')) {
+        if (filepath.endsWith('.html') || filepath.endsWith('products.js') || filepath.endsWith('config.js')) {
             res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
             res.setHeader('Pragma', 'no-cache');
             res.setHeader('Expires', '0');

@@ -7073,8 +7073,8 @@
       </main>
     </div>
 
-  <script src="config.js?v=21"></script>
-  <script src="products.js?v=534"></script>
+  <script src="config.js?v=25"></script>
+  <script src="products.js?v=535"></script>
   <script>
     console.log("BiB Admin: DOM Logic Attached");
     let editingId = null;
@@ -7396,7 +7396,7 @@
           serverMessage = data.message || `Updated ${payload.productIds.length} product(s) successfully!`;
         }
 
-        // Immediately reflect changes in window.productsData & localStorage cache
+        // Immediately reflect changes in window.productsData, live price index, cart & localStorage cache
         if (Array.isArray(window.productsData)) {
           const selectedSet = new Set(payload.productIds.map(String));
           window.productsData = window.productsData.map(prod => {
@@ -7404,8 +7404,18 @@
             if (!selectedSet.has(pid)) return prod;
             return { ...prod, ...buildFallbackPatch(prod) };
           });
+          if (typeof window.indexBibLivePrices === 'function') {
+            window.indexBibLivePrices(window.productsData);
+          }
+          if (typeof window.saveBibProductsCache === 'function') {
+            window.saveBibProductsCache(window.productsData);
+          } else {
+            try { localStorage.setItem('koko_products_cache', JSON.stringify(window.productsData)); } catch (e) {}
+          }
+          if (typeof window.syncCartWithActiveSale === 'function') {
+            window.syncCartWithActiveSale();
+          }
           try {
-            localStorage.setItem('koko_products_cache', JSON.stringify(window.productsData));
             localStorage.setItem('last_product_update', String(Date.now()));
           } catch (e) {}
         }
@@ -7975,7 +7985,17 @@
                             });
                         }
                         
-                        try { localStorage.setItem('koko_products_cache', JSON.stringify(window.productsData)); } catch(e) {}
+                        if (typeof window.indexBibLivePrices === 'function') {
+                            window.indexBibLivePrices(window.productsData);
+                        }
+                        if (typeof window.saveBibProductsCache === 'function') {
+                            window.saveBibProductsCache(window.productsData);
+                        } else {
+                            try { localStorage.setItem('koko_products_cache', JSON.stringify(window.productsData)); } catch(e) {}
+                        }
+                        if (typeof window.syncCartWithActiveSale === 'function') {
+                            window.syncCartWithActiveSale();
+                        }
                     }
                     
                     localStorage.setItem('last_product_update', Date.now());

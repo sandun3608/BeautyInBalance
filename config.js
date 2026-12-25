@@ -12,12 +12,7 @@ var BASE_URL = GLOBAL_API_URL + '/api';
 window.GLOBAL_API_URL = GLOBAL_API_URL;
 window.BASE_URL = BASE_URL;
 
-console.log(`[Config v18] API Endpoint: ${BASE_URL}`);
-
-// Wake up the free-tier Render backend early in the background
-if (GLOBAL_API_URL.includes('onrender')) {
-    fetch(GLOBAL_API_URL + '/api/settings/shippingFee', { method: 'GET', mode: 'no-cors' }).catch(() => {});
-}
+console.log(`[Config v25] API Endpoint: ${BASE_URL}`);
 
 // Mobile Sidebar Tab Logic
 function switchMobileTab(tab) {
@@ -356,6 +351,196 @@ function submitMobileSearch() {
             window.syncBibOffersVisibility(window.activeFlashSale || window.getBibCachedFlashSale());
         });
         window.fetchBibFlashSale(false);
+    }
+})();
+
+// ============================================================================
+// ⚡ EARLY LIVE PRICING, DISCOUNT & SHIPPING SYNC (RUNS IN <head>)
+// Eliminates stale discount flicker by fetching ~15KB live DB pricing before UI renders
+// ============================================================================
+(function() {
+    var inflightLivePrices = null;
+
+    window.BIB_LIVE_PRICES_READY = false;
+    window.__bibLivePricesList = null;
+    window.__bibLivePricesById = new Map();
+    window.__bibLivePricesByName = new Map();
+
+    // Hide static SSR price/discount tags on homepage until live DB prices sync (~150ms)
+    if (!isAdminRoute() && typeof document !== 'undefined' && document.head) {
+        var antiFlashStyle = document.createElement('style');
+        antiFlashStyle.id = 'bib-live-price-antiflash';
+        antiFlashStyle.textContent =
+            'html:not(.bib-live-prices-ready) #hap-grid .product-badges,' +
+            'html:not(.bib-live-prices-ready) #hap-grid .hap-card-price,' +
+            'html:not(.bib-live-prices-ready) #hap-grid .koko-installment,' +
+            'html:not(.bib-live-prices-ready) #featured-track .product-badges,' +
+            'html:not(.bib-live-prices-ready) #featured-track .fp-price-row,' +
+            'html:not(.bib-live-prices-ready) #featured-track .koko-installment {' +
+            '  visibility: hidden !important;' +
+            '}';
+        document.head.appendChild(antiFlashStyle);
+        setTimeout(function() {
+            if (document.documentElement) document.documentElement.classList.add('bib-live-prices-ready');
+        }, 5000);
+    }
+
+    function isAdminRoute() {
+        try {
+            return /(?:^|\/)admin(?:\.html)?$/i.test(window.location.pathname || '');
+        } catch (e) {
+            return false;
+        }
+    }
+
+    window.indexBibLivePrices = function(productsList) {
+        if (!Array.isArray(productsList)) return;
+        var byId = new Map();
+        var byName = new Map();
+        for (var i = 0; i < productsList.length; i++) {
+            var p = productsList[i];
+            if (!p) continue;
+            var mongoId = String(p._id || '').trim().toLowerCase();
+            var customId = String(p.id || '').trim().toLowerCase();
+            var prodName = String(p.name || '').trim().toLowerCase();
+            if (mongoId) byId.set(mongoId, p);
+            if (customId) byId.set(customId, p);
+            if (prodName) byName.set(prodName, p);
+        }
+        window.__bibLivePricesList = productsList;
+        window.__bibLivePricesById = byId;
+        window.__bibLivePricesByName = byName;
+        window.BIB_LIVE_PRICES_READY = true;
+        if (typeof document !== 'undefined' && document.documentElement) {
+            document.documentElement.classList.add('bib-live-prices-ready');
+        }
+    };
+
+    window.findBibLivePriceRecord = function(item) {
+        if (!item || !window.BIB_LIVE_PRICES_READY) return null;
+        var byId = window.__bibLivePricesById;
+        var byName = window.__bibLivePricesByName;
+        if (byId && byId.size > 0) {
+            var rawIds = [item.productId, item.id, item._id];
+            for (var i = 0; i < rawIds.length; i++) {
+                if (!rawIds[i]) continue;
+                var s = String(rawIds[i]).trim().toLowerCase();
+                if (!s) continue;
+                if (byId.has(s)) return byId.get(s);
+                if (s.indexOf('__var__') !== -1) {
+                    var base = s.split('__var__')[0];
+                    if (base && byId.has(base)) return byId.get(base);
+                }
+            }
+        }
+        if (byName && byName.size > 0) {
+            var baseName = String(item.baseName || '').trim().toLowerCase();
+            if (baseName && byName.has(baseName)) return byName.get(baseName);
+            var fullName = String(item.name || '').trim().toLowerCase();
+            if (fullName && byName.has(fullName)) return byName.get(fullName);
+            if (fullName) {
+                var stripped = fullName.replace(/\s*\([^)]*\)\s*$/, '').trim();
+                if (stripped && byName.has(stripped)) return byName.get(stripped);
+            }
+        }
+        return null;
+    };
+
+    window.applyBibLivePricesPayload = function(payload) {
+        if (!payload || !Array.isArray(payload.products)) return false;
+
+        window.indexBibLivePrices(payload.products);
+
+        if (payload.shippingFee !== undefined && payload.shippingFee !== null && !isNaN(Number(payload.shippingFee))) {
+            window._shippingFee = Number(payload.shippingFee);
+        }
+
+        if (payload.flashSale !== undefined) {
+            var rawSale = payload.flashSale;
+            if (typeof window.isBibFlashSaleActive === 'function' && window.isBibFlashSaleActive(rawSale)) {
+                try { localStorage.setItem('bib_active_sale', JSON.stringify(rawSale)); } catch (e) {}
+                if (typeof window.syncBibOffersVisibility === 'function') {
+                    window.syncBibOffersVisibility(rawSale);
+                }
+            } else {
+                try { localStorage.removeItem('bib_active_sale'); } catch (e) {}
+                if (typeof window.syncBibOffersVisibility === 'function') {
+                    window.syncBibOffersVisibility(null);
+                }
+            }
+        }
+
+        try {
+            window.dispatchEvent(new CustomEvent('bib:live-prices-ready', {
+                detail: { count: payload.products.length, ts: payload.ts || Date.now() }
+            }));
+        } catch (e) {}
+
+        return true;
+    };
+
+    window.fetchBibLivePrices = function(forceRefresh) {
+        if (inflightLivePrices && !forceRefresh) {
+            return inflightLivePrices;
+        }
+
+        var req = (async function() {
+            var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            var timeoutId = controller ? setTimeout(function() { controller.abort(); }, 8000) : null;
+            try {
+                var res = await fetch(BASE_URL + '/products/live-prices?cb=' + Date.now(), {
+                    cache: 'no-store',
+                    signal: controller ? controller.signal : undefined
+                });
+                if (timeoutId) clearTimeout(timeoutId);
+                if (!res.ok) return { ok: false, status: res.status };
+                var data = await res.json();
+                if (data && Array.isArray(data.products)) {
+                    window.applyBibLivePricesPayload(data);
+                    return { ok: true, data: data };
+                }
+                return { ok: false };
+            } catch (e) {
+                if (timeoutId) clearTimeout(timeoutId);
+                return { ok: false, error: e && e.message ? e.message : 'Network error' };
+            }
+        })();
+
+        inflightLivePrices = req;
+        window.__bibLivePricesPromise = req;
+        req.finally(function() {
+            if (inflightLivePrices === req) inflightLivePrices = null;
+        });
+        return req;
+    };
+
+    window.ensureBibLivePrices = async function(timeoutMs) {
+        var waitMs = Number(timeoutMs) > 0 ? Number(timeoutMs) : 5000;
+        if (window.BIB_LIVE_PRICES_READY || window.DB_FETCH_COMPLETED) return true;
+
+        var waitWithTimeout = function(promise) {
+            return Promise.race([
+                promise,
+                new Promise(function(resolve) { setTimeout(function() { resolve({ ok: false, timeout: true }); }, waitMs); })
+            ]);
+        };
+
+        try {
+            if (!window.__bibLivePricesPromise) {
+                window.fetchBibLivePrices(false);
+            }
+            var res = await waitWithTimeout(window.__bibLivePricesPromise);
+            if (window.BIB_LIVE_PRICES_READY || window.DB_FETCH_COMPLETED) return true;
+            if ((!res || !res.ok) && typeof window.fetchDatabaseProducts === 'function') {
+                await waitWithTimeout(window.fetchDatabaseProducts());
+            }
+        } catch (e) {}
+
+        return Boolean(window.BIB_LIVE_PRICES_READY || window.DB_FETCH_COMPLETED);
+    };
+
+    if (!isAdminRoute()) {
+        window.fetchBibLivePrices(false);
     }
 })();
 

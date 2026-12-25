@@ -23,8 +23,11 @@ const defaults = {
 
 // GET /api/settings/:key — public read
 router.get('/:key', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   try {
-    const setting = await Setting.findOne({ key: req.params.key });
+    const setting = await Setting.findOne({ key: req.params.key }).lean();
     if (!setting) {
       return res.json({ key: req.params.key, value: defaults[req.params.key] ?? null });
     }

@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=463499" />
-  <script src="config.js?v=24"></script>
+  <script src="config.js?v=25"></script>
 
   <style>
     @keyframes spin {
@@ -1076,7 +1076,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 
-  <script src="products.js?v=534"></script>
+  <script src="products.js?v=535"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     const prodId = params.get('id');
@@ -1702,18 +1702,47 @@
       });
     }
 
-    // 1. INSTANT 0MS RENDER WITH OFFLINE PRODUCTS DATA
+    // 1. LIVE-FIRST RENDER (NEVER FLASH OLD STALE DISCOUNTS)
     if (prodId) {
-      const initialProducts = (window.productsData && window.productsData.length) ? window.productsData : (typeof defaultProducts !== 'undefined' ? defaultProducts : []);
-      renderProduct(initialProducts);
+      const BASE = window.BASE_URL || (window.location.hostname === 'localhost' ? 'http://localhost:5000/api' : 'https://beautyinbalance.onrender.com/api');
+      let singleProductLoaded = false;
+
+      const renderProductLoadingSkeleton = () => {
+        const frame = document.getElementById('pd-frame');
+        if (!frame || document.querySelector('.product-stage')) return;
+        frame.innerHTML = `
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 36px; max-width: 1080px; margin: 40px auto; padding: 20px;">
+            <div class="skeleton-element" style="height: 420px; border-radius: 16px;"></div>
+            <div style="display:flex; flex-direction:column; gap:16px; padding-top:12px;">
+              <div class="skeleton-element" style="height: 14px; width: 30%; border-radius: 6px;"></div>
+              <div class="skeleton-element" style="height: 32px; width: 85%; border-radius: 8px;"></div>
+              <div class="skeleton-element" style="height: 28px; width: 45%; border-radius: 8px;"></div>
+              <div class="skeleton-element" style="height: 80px; width: 100%; border-radius: 10px; margin-top: 12px;"></div>
+              <div class="skeleton-element" style="height: 48px; width: 100%; border-radius: 8px; margin-top: 16px;"></div>
+            </div>
+          </div>
+        `;
+      };
+
+      const renderFromLatestPool = (isFinal = false) => {
+        const prods = (window.productsData && window.productsData.length)
+          ? window.productsData
+          : (typeof defaultProducts !== 'undefined' ? defaultProducts : []);
+        renderProduct(prods, isFinal);
+      };
+
+      // If live prices are already ready (from <head> prefetch), render right away; otherwise show sleek skeleton
+      if (window.BIB_LIVE_PRICES_READY || window.DB_FETCH_COMPLETED) {
+        renderFromLatestPool(Boolean(window.DB_FETCH_COMPLETED));
+      } else {
+        renderProductLoadingSkeleton();
+      }
 
       // Fetch Flash Sale settings to check active offers
-      const BASE = window.BASE_URL || (window.location.hostname === 'localhost' ? 'http://localhost:5000/api' : 'https://beautyinbalance.onrender.com/api');
       const cachedSale = (typeof window.getBibCachedFlashSale === 'function') ? window.getBibCachedFlashSale() : null;
       if (cachedSale) {
         window.activeFlashSale = cachedSale;
         initStickyTimer(cachedSale.endDate, cachedSale.title);
-        renderProduct(initialProducts);
       }
 
       const saleFetchPromise = (typeof window.fetchBibFlashSale === 'function')
@@ -1724,17 +1753,20 @@
             .catch(() => ({ ok: false, active: false, sale: null }));
 
       saleFetchPromise.then(res => {
-        const prods = (window.productsData && window.productsData.length) ? window.productsData : (typeof defaultProducts !== 'undefined' ? defaultProducts : []);
         if (res && res.active && res.sale) {
           window.activeFlashSale = res.sale;
           initStickyTimer(res.sale.endDate, res.sale.title);
-          renderProduct(prods);
+          if (window.BIB_LIVE_PRICES_READY || window.DB_FETCH_COMPLETED || singleProductLoaded) {
+            renderFromLatestPool(singleProductLoaded || Boolean(window.DB_FETCH_COMPLETED));
+          }
         } else {
           const wasActive = Boolean(cachedSale);
           window.activeFlashSale = null;
           const widget = document.getElementById('sticky-timer-widget');
           if (widget) { widget.classList.remove('active'); widget.style.display = 'none'; }
-          if (wasActive) renderProduct(prods);
+          if (wasActive && (window.BIB_LIVE_PRICES_READY || window.DB_FETCH_COMPLETED || singleProductLoaded)) {
+            renderFromLatestPool(singleProductLoaded || Boolean(window.DB_FETCH_COMPLETED));
+          }
         }
       }).catch(e => console.warn('Flash sale fetch in product.html failed:', e));
 
@@ -1742,21 +1774,29 @@
         if (!e.detail || !e.detail.active) {
           const widget = document.getElementById('sticky-timer-widget');
           if (widget) { widget.classList.remove('active'); widget.style.display = 'none'; }
-          const prods = (window.productsData && window.productsData.length) ? window.productsData : (typeof defaultProducts !== 'undefined' ? defaultProducts : []);
-          renderProduct(prods);
+          if (window.BIB_LIVE_PRICES_READY || window.DB_FETCH_COMPLETED || singleProductLoaded) {
+            renderFromLatestPool(singleProductLoaded || Boolean(window.DB_FETCH_COMPLETED));
+          }
         }
       });
 
-      // 2. BACKGROUND FETCH FOR LATEST DB UPDATES
+      window.addEventListener('bib:live-prices-ready', () => {
+        if (window.activeFlashSale && typeof window.isBibFlashSaleActive === 'function' && window.isBibFlashSaleActive(window.activeFlashSale)) {
+          initStickyTimer(window.activeFlashSale.endDate, window.activeFlashSale.title);
+        }
+        renderFromLatestPool(singleProductLoaded || Boolean(window.DB_FETCH_COMPLETED));
+      });
 
-      const singleProductApiUrl = `${BASE}/products/${prodId}`;
-      fetch(singleProductApiUrl)
+      // 2. FAST LIVE SINGLE-PRODUCT FETCH (CACHE-BUSTED)
+      const singleProductApiUrl = `${BASE}/products/${encodeURIComponent(prodId)}?cb=${Date.now()}`;
+      fetch(singleProductApiUrl, { cache: 'no-store' })
         .then(res => {
           if (res.ok) return res.json();
           throw new Error('Not found');
         })
         .then(dbProd => {
           if (dbProd) {
+            singleProductLoaded = true;
             dbProd.id = dbProd.id || dbProd._id;
             const formatImg = (str) => {
               if (!str) return 'images/placeholder.png';
@@ -1768,7 +1808,7 @@
             dbProd.images = Array.isArray(dbProd.images) ? dbProd.images.map(img => formatImg(img)) : [formatImg(dbProd.img)];
 
             if (window.productsData) {
-              const idx = window.productsData.findIndex(p => p.id === dbProd.id);
+              const idx = window.productsData.findIndex(p => p.id === dbProd.id || (p._id && dbProd._id && String(p._id) === String(dbProd._id)));
               if (idx !== -1) window.productsData[idx] = dbProd;
               else window.productsData.unshift(dbProd);
               renderProduct(window.productsData, true);
@@ -1788,8 +1828,17 @@
                 <a href="shop.html" style="display:inline-block; padding: 12px 30px; background: #000; color: #fff; text-decoration: none; text-transform: uppercase; letter-spacing: 2px; font-size: 11px;">Back to Shop</a>
               </div>
             `;
+          } else if (!hasRendered) {
+            renderFromLatestPool(true);
           }
         });
+
+      // Fallback safety timeout so offline visitors still render cached product
+      setTimeout(() => {
+        if (!document.querySelector('.product-stage')) {
+          renderFromLatestPool(false);
+        }
+      }, 4500);
     }
   </script>
   <script>

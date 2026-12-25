@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=463499" />
-  <script src="config.js?v=24"></script>
+  <script src="config.js?v=25"></script>
   <style>
     html, body {
       overflow-x: clip !important;
@@ -1315,7 +1315,7 @@
     </div>
   </div>
 
-  <script src="products.js?v=534"></script>
+  <script src="products.js?v=535"></script>
   <script>
     const $ = id => document.getElementById(id);
     const overlay = $('overlay');
@@ -1390,6 +1390,10 @@
     function findCheckoutCatalogProduct(item) {
       if (!item) return null;
       try {
+        if (typeof window.findBibLivePriceRecord === 'function' && window.BIB_LIVE_PRICES_READY) {
+          const liveRec = window.findBibLivePriceRecord(item);
+          if (liveRec) return liveRec;
+        }
         let catalog = [];
         if (Array.isArray(window.productsData) && window.productsData.length > 0) {
           catalog = window.productsData;
@@ -1480,12 +1484,44 @@
     window.addEventListener('bib:flash-sale-updated', () => {
       if (typeof window.renderOrderSummary === 'function') window.renderOrderSummary();
     });
+    window.addEventListener('bib:live-prices-ready', () => {
+      if (typeof window.renderOrderSummary === 'function') window.renderOrderSummary();
+    });
     window.addEventListener('bib:products-updated', () => {
       if (typeof window.renderOrderSummary === 'function') window.renderOrderSummary();
     });
 
     window.renderOrderSummary = function() {
       let localCart = JSON.parse(localStorage.getItem('bib_cart')) || [];
+      const root = $('checkout-root');
+      const itemsContainer = $('summ-items');
+      if (!itemsContainer) return;
+
+      if (localCart.length === 0) {
+         root.innerHTML = `<div class="empty-cart-msg"><h2>Your Bag is Empty</h2><a href="shop.html" class="btn-dark" style="background:#000; color:#fff; padding:15px 30px; text-decoration:none; border-radius:8px; margin-top:20px; display:inline-block;">Return to Shop</a></div>`;
+         return;
+      }
+
+      // Never flash old cached discounts before live DB pricing finishes syncing (~150ms)
+      if (!window.BIB_LIVE_PRICES_READY && !window.DB_FETCH_COMPLETED && !window._checkoutLiveSyncDone) {
+        itemsContainer.innerHTML = localCart.map(() => `
+          <div class="summ-item" style="justify-content: space-between; width: 100%; opacity: 0.72;">
+            <div class="summ-item-left" style="display: flex; gap: 14px; align-items: center; flex-grow: 1;">
+              <div class="img-wrap" style="background: #f3f4f6;"></div>
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
+                <div style="height: 13px; width: 78%; background: #eceef1; border-radius: 6px;"></div>
+                <div style="height: 11px; width: 42%; background: #f3f4f6; border-radius: 6px;"></div>
+              </div>
+            </div>
+            <div style="width: 74px; height: 18px; background: #eceef1; border-radius: 6px; flex-shrink: 0;"></div>
+          </div>
+        `).join('');
+        if ($('summ-subtotal')) $('summ-subtotal').textContent = '...';
+        if ($('summ-discount-row')) $('summ-discount-row').style.display = 'none';
+        if ($('summ-total')) $('summ-total').textContent = '...';
+        return;
+      }
+
       // Refresh items with current live catalog price AND offer discount so stale cached prices are never used
       let cartChanged = false;
       localCart.forEach(item => {
@@ -1502,14 +1538,6 @@
       });
       if (cartChanged) {
         localStorage.setItem('bib_cart', JSON.stringify(localCart));
-      }
-      const root = $('checkout-root');
-      const itemsContainer = $('summ-items');
-      if (!itemsContainer) return;
-
-      if (localCart.length === 0) {
-         root.innerHTML = `<div class="empty-cart-msg"><h2>Your Bag is Empty</h2><a href="shop.html" class="btn-dark" style="background:#000; color:#fff; padding:15px 30px; text-decoration:none; border-radius:8px; margin-top:20px; display:inline-block;">Return to Shop</a></div>`;
-         return;
       }
 
       let originalSubtotal = 0;
@@ -1720,21 +1748,48 @@
           }
       }
 
+      // Show skeleton while syncing live prices (typically already resolved from <head> prefetch!)
+      window.renderOrderSummary();
+
+      const submitBtn = $('btn-master-submit');
+      const needsSync = !window.BIB_LIVE_PRICES_READY && !window.DB_FETCH_COMPLETED;
+      if (needsSync && submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Syncing prices...';
+      }
+
       try {
-        const BASE = window.BASE_URL || '/api';
-        const sfRes = await fetch(`${BASE}/settings/shippingFee?cb=${Date.now()}`);
-        if (sfRes.ok) {
-          const sfData = await sfRes.json();
-          if (sfData.value != null) {
-            window._shippingFee = Number(sfData.value);
-            console.log("Checkout shipping fee loaded:", window._shippingFee);
+        if (typeof window.ensureBibLivePrices === 'function') {
+          await window.ensureBibLivePrices(6000);
+        } else if (!window.DB_FETCH_COMPLETED && typeof window.fetchDatabaseProducts === 'function') {
+          await Promise.race([
+            window.fetchDatabaseProducts(),
+            new Promise(resolve => setTimeout(resolve, 6000))
+          ]);
+        }
+
+        // Only fetch shippingFee separately if live-prices did not already supply it
+        if (window._shippingFee === undefined || window._shippingFee === null) {
+          const BASE = window.BASE_URL || '/api';
+          const sfRes = await fetch(`${BASE}/settings/shippingFee?cb=${Date.now()}`, { cache: 'no-store' });
+          if (sfRes.ok) {
+            const sfData = await sfRes.json();
+            if (sfData.value != null) {
+              window._shippingFee = Number(sfData.value);
+              console.log("Checkout shipping fee loaded:", window._shippingFee);
+            }
           }
         }
       } catch(e) {
-        console.error("Error loading shipping fee:", e);
+        console.error("Error syncing checkout pricing:", e);
+      } finally {
+        window._checkoutLiveSyncDone = true;
+        if (submitBtn && submitBtn.textContent === 'Syncing prices...') {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Pay now';
+        }
+        window.renderOrderSummary();
       }
-      window.renderOrderSummary();
-      setTimeout(window.renderOrderSummary, 1500);
 
       // Formatters for Credit Card inputs
       const cardNumInput = $('card-number');
@@ -1801,12 +1856,16 @@
           $('btn-master-submit').disabled = true;
 
           // Ensure latest live catalog prices are synced before submitting order
-          if (!window.DB_FETCH_COMPLETED && typeof window.fetchDatabaseProducts === 'function') {
+          if (!window.BIB_LIVE_PRICES_READY && !window.DB_FETCH_COMPLETED) {
             try {
-              await Promise.race([
-                window.fetchDatabaseProducts(),
-                new Promise(resolve => setTimeout(resolve, 4000))
-              ]);
+              if (typeof window.ensureBibLivePrices === 'function') {
+                await window.ensureBibLivePrices(4000);
+              } else if (typeof window.fetchDatabaseProducts === 'function') {
+                await Promise.race([
+                  window.fetchDatabaseProducts(),
+                  new Promise(resolve => setTimeout(resolve, 4000))
+                ]);
+              }
             } catch (syncErr) {}
           }
           window.renderOrderSummary();

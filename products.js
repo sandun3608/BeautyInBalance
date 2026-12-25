@@ -1490,17 +1490,77 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = defaultProducts;
 }
 
-// Attempt to load from localStorage first for an even faster, more accurate instant load
+// Attempt to load from localStorage first (images/metadata only; live prices always sync before paint)
 let cachedProducts = null;
 try {
     const cached = localStorage.getItem('koko_products_cache');
     if (cached) {
         cachedProducts = JSON.parse(cached);
+        if (Array.isArray(cachedProducts) && typeof defaultProducts !== 'undefined' && Array.isArray(defaultProducts)) {
+            const defById = new Map();
+            const defByName = new Map();
+            defaultProducts.forEach(dp => {
+                if (dp.id) defById.set(String(dp.id).trim().toLowerCase(), dp);
+                if (dp.name) defByName.set(String(dp.name).trim().toLowerCase(), dp);
+            });
+            cachedProducts = cachedProducts.map(cp => {
+                if (!cp) return cp;
+                let nextImg = cp.img;
+                let nextImages = Array.isArray(cp.images) ? cp.images.map(s => (s === '__SAME_AS_IMG__' ? nextImg : s)) : [];
+                if (!nextImg || nextImg === 'images/placeholder.png') {
+                    const match = (cp.id && defById.get(String(cp.id).trim().toLowerCase()))
+                        || (cp.name && defByName.get(String(cp.name).trim().toLowerCase()));
+                    if (match && match.img) {
+                        nextImg = match.img;
+                        if (nextImages.length === 0 && Array.isArray(match.images)) nextImages = match.images;
+                    }
+                }
+                if (nextImages.length === 0 && nextImg) nextImages = [nextImg];
+                return { ...cp, img: nextImg || 'images/placeholder.png', images: nextImages };
+            });
+        }
     }
 } catch (e) {}
 
-// Global products data used by the UI - Instant 0ms initial load
+// Global products data used by the UI
 window.productsData = (cachedProducts && cachedProducts.length > 0) ? cachedProducts : (typeof defaultProducts !== 'undefined' ? [...defaultProducts] : []);
+
+// Quota-safe cache saver so localStorage never gets stuck on stale data when base64 images exceed 5MB
+window.saveBibProductsCache = function(products) {
+    if (!Array.isArray(products)) return;
+    try {
+        // Deduplicate images[i] === img first
+        const deduped = products.map(p => {
+            if (!p) return p;
+            const imgs = Array.isArray(p.images)
+                ? p.images.map(s => (s === p.img ? '__SAME_AS_IMG__' : s))
+                : [];
+            return { ...p, images: imgs };
+        });
+        const str1 = JSON.stringify(deduped);
+        if (str1.length < 3500000) {
+            localStorage.setItem('koko_products_cache', str1);
+            return;
+        }
+        // Fallback: omit large inline base64 strings from cache (URLs & all pricing/discounts stay intact)
+        const slim = products.map(p => {
+            if (!p) return p;
+            const isBase64Img = typeof p.img === 'string' && p.img.startsWith('data:image');
+            const slimImgs = Array.isArray(p.images)
+                ? p.images.filter(s => typeof s === 'string' && !s.startsWith('data:image'))
+                : [];
+            return {
+                ...p,
+                img: isBase64Img ? '' : (p.img || ''),
+                images: slimImgs
+            };
+        });
+        localStorage.setItem('koko_products_cache', JSON.stringify(slim));
+    } catch (e) {
+        // Never leave an old stale snapshot behind if quota is exceeded
+        try { localStorage.removeItem('koko_products_cache'); } catch (_) {}
+    }
+};
 
 // Helper to get effective discount (Flash Sale offer completely overrides inventory discount)
 function _isValidBibSaleObj(sale) {
@@ -1599,7 +1659,12 @@ function resolveCartItemBasePrice(item, catalogProd) {
 window.resolveCartItemBasePrice = resolveCartItemBasePrice;
 
 function _findCatalogProductForCartItem(item, catalog) {
-    if (!item || !Array.isArray(catalog) || catalog.length === 0) return null;
+    if (!item) return null;
+    if (typeof window.findBibLivePriceRecord === 'function' && window.BIB_LIVE_PRICES_READY) {
+        const liveRec = window.findBibLivePriceRecord(item);
+        if (liveRec) return liveRec;
+    }
+    if (!Array.isArray(catalog) || catalog.length === 0) return null;
     const rawIds = [item.productId, item.id, item._id].filter(Boolean);
     const itemIds = [];
     rawIds.forEach(v => {
@@ -1624,6 +1689,8 @@ function _findCatalogProductForCartItem(item, catalog) {
 // Synchronize existing cart items with live catalog prices & active flash sale offers
 function syncCartWithActiveSale() {
     try {
+        // Never overwrite cart items with stale hardcoded/cached prices before live DB pricing is ready
+        if (!window.BIB_LIVE_PRICES_READY && !window.DB_FETCH_COMPLETED) return;
         const cartStr = localStorage.getItem('bib_cart');
         if (!cartStr) return;
         const cart = JSON.parse(cartStr);
@@ -1632,7 +1699,7 @@ function syncCartWithActiveSale() {
         let changed = false;
         cart.forEach(item => {
             const catalogProd = _findCatalogProductForCartItem(item, catalog);
-            if (!catalogProd && catalog.length === 0) return;
+            if (!catalogProd && catalog.length === 0 && !window.BIB_LIVE_PRICES_READY) return;
             if (catalogProd) {
                 const liveBasePrice = resolveCartItemBasePrice(item, catalogProd);
                 if (liveBasePrice > 0 && Number(item.price || 0) !== liveBasePrice) {
@@ -1658,6 +1725,55 @@ function syncCartWithActiveSale() {
     } catch (e) {}
 }
 window.syncCartWithActiveSale = syncCartWithActiveSale;
+
+// Patch in-memory productsData immediately when lightweight live-prices payload arrives (~150ms)
+function patchProductsWithLivePrices(triggerRenders = true) {
+    if (!window.BIB_LIVE_PRICES_READY || typeof window.findBibLivePriceRecord !== 'function') return false;
+    let patchedCount = 0;
+    if (Array.isArray(window.productsData) && window.productsData.length > 0) {
+        window.productsData = window.productsData.map(prod => {
+            const liveRec = window.findBibLivePriceRecord(prod);
+            if (!liveRec) return prod;
+            patchedCount++;
+            return {
+                ...prod,
+                price: liveRec.price !== undefined ? Number(liveRec.price) : prod.price,
+                discount: liveRec.discount !== undefined ? Number(liveRec.discount) : prod.discount,
+                stock: liveRec.stock !== undefined ? liveRec.stock : prod.stock,
+                variants: Array.isArray(liveRec.variants) ? liveRec.variants : prod.variants
+            };
+        });
+    }
+    syncCartWithActiveSale();
+    if (triggerRenders) {
+        const renderFuncs = [
+            'renderHomeAllProducts', 'renderFeaturedProducts', 'renderLatestArrivals',
+            'renderCategoryProducts', 'renderShop', 'renderProduct', 'renderProducts',
+            'renderOrderSummary', 'renderCart', 'renderTodayDeals'
+        ];
+        renderFuncs.forEach(fnName => {
+            if (typeof window[fnName] === 'function') {
+                try {
+                    if (fnName === 'renderProduct' || fnName === 'renderProducts') {
+                        window[fnName](window.productsData);
+                    } else {
+                        window[fnName]();
+                    }
+                } catch (e) {}
+            }
+        });
+    }
+    return patchedCount > 0;
+}
+window.patchProductsWithLivePrices = patchProductsWithLivePrices;
+
+// If live-prices already resolved while products.js was downloading, patch immediately!
+if (window.BIB_LIVE_PRICES_READY) {
+    patchProductsWithLivePrices(false);
+}
+window.addEventListener('bib:live-prices-ready', () => {
+    patchProductsWithLivePrices(true);
+});
 
 // Background fetch for flash sale settings to always stay synchronized
 async function fetchActiveFlashSale() {
@@ -1706,17 +1822,18 @@ function fetchDatabaseProducts() {
     window.DB_FETCH_RUNNING = true;
     window._dbFetchPromise = (async () => {
 
-    // Use current Global URL definition with a cache buster query parameter to bypass browser/CDN caching
-    const API_URL = `${window.BASE_URL || 'http://localhost:5000/api'}/products?cb=${Date.now()}`;
+    // Use current Global URL definition with compact=1 & cache buster to cut payload ~50% and bypass stale caching
+    const API_URL = `${window.BASE_URL || 'http://localhost:5000/api'}/products?compact=1&cb=${Date.now()}`;
 
     try {
         console.log("Fetching from:", API_URL);
         
-        // Add 5-second timeout to fetch
+        // Add 10-second timeout to fetch
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000);
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
 
         const response = await fetch(API_URL, { 
+            cache: 'no-store',
             signal: controller.signal
         });
         clearTimeout(timeoutId);
@@ -1741,10 +1858,10 @@ function fetchDatabaseProducts() {
                     return path.split('/').map(part => encodeURIComponent(part)).join('/');
                 };
 
-                const rawImg = p.img || (Array.isArray(p.images) && p.images[0]) || '';
+                const rawImg = p.img || (Array.isArray(p.images) && p.images[0] !== '__SAME_AS_IMG__' && p.images[0]) || '';
                 const mainImg = formatImg(rawImg) || 'images/placeholder.png';
                 const imgList = Array.isArray(p.images) && p.images.length > 0 
-                    ? p.images.map(img => formatImg(img)).filter(Boolean) 
+                    ? p.images.map(img => img === '__SAME_AS_IMG__' ? mainImg : formatImg(img)).filter(Boolean) 
                     : [mainImg];
 
                 return {
@@ -1784,8 +1901,16 @@ function fetchDatabaseProducts() {
             });
 
             window.productsData = updatedProductsData;
+            if (typeof window.indexBibLivePrices === 'function') {
+                window.indexBibLivePrices(updatedProductsData);
+            }
+            window.DB_FETCH_COMPLETED = true;
             syncCartWithActiveSale();
-            try { localStorage.setItem('koko_products_cache', JSON.stringify(updatedProductsData)); } catch(e) {}
+            if (typeof window.saveBibProductsCache === 'function') {
+                window.saveBibProductsCache(updatedProductsData);
+            } else {
+                try { localStorage.setItem('koko_products_cache', JSON.stringify(updatedProductsData)); } catch(e) {}
+            }
             try { window.dispatchEvent(new CustomEvent('bib:products-updated', { detail: { count: updatedProductsData.length } })); } catch(e) {}
         } else {
             console.log("ℹ️ Database returned invalid format, using defaults.");
@@ -1795,7 +1920,7 @@ function fetchDatabaseProducts() {
         window.DB_FETCH_COMPLETED = true;
         const renderFuncs = [
             'renderInventory', 'renderRoundCategories', 'renderLatestArrivals', 'renderFeaturedProducts',
-            'renderCategoryProducts', 'renderProduct', 'renderProducts', 
+            'renderCategoryProducts', 'renderProduct', 'renderProducts', 'renderTodayDeals',
             'renderAvuruduSale', 'renderAvuruduBannerUI', 'updateRightSidebar', 'renderHomeAllProducts', 'renderShop', 'renderAccountOrders',
             'renderOrderSummary', 'renderCart',
             'updateMobileNavCategories', 'updateDesktopNavCategories'
@@ -1813,13 +1938,20 @@ function fetchDatabaseProducts() {
     } catch (error) {
         console.warn("⚠️ Using hardcoded products fallback.", error?.message || error || "");
         
-        window.productsData = [...defaultProducts];
+        if (!window.BIB_LIVE_PRICES_READY) {
+            window.productsData = [...defaultProducts];
+        }
         window.DB_FETCH_COMPLETED = true;
+        window._cartSyncFallbackReady = true;
+        if (typeof document !== 'undefined' && document.documentElement) {
+            document.documentElement.classList.add('bib-live-prices-ready');
+        }
         // Trigger renders even on failure to ensure UI balance
         const renderFuncs = [
             'renderInventory', 'renderRoundCategories', 'renderLatestArrivals', 'renderFeaturedProducts',
-            'renderCategoryProducts', 'renderProduct', 'renderProducts', 
-            'renderAvuruduSale', 'renderAvuruduBannerUI', 'updateRightSidebar', 'renderHomeAllProducts',
+            'renderCategoryProducts', 'renderProduct', 'renderProducts', 'renderTodayDeals',
+            'renderAvuruduSale', 'renderAvuruduBannerUI', 'updateRightSidebar', 'renderHomeAllProducts', 'renderShop',
+            'renderOrderSummary', 'renderCart',
             'updateMobileNavCategories', 'updateDesktopNavCategories'
         ];
         renderFuncs.forEach(fn => {
@@ -2012,25 +2144,31 @@ window.getCartTotal = getCartTotal;
 
 function renderCart() {
     try {
-        // Refresh items with current live catalog price and effective discount
-        let cartRefreshed = false;
-        shoppingCart.forEach(item => {
-            const prod = _findCatalogProductForCartItem(item, window.productsData || []);
-            if (prod) {
-                const liveBasePrice = resolveCartItemBasePrice(item, prod);
-                if (liveBasePrice > 0 && Number(item.price || 0) !== liveBasePrice) {
-                    item.price = liveBasePrice;
+        // Reload latest cart from localStorage in case another tab/sync updated it
+        const latestCart = JSON.parse(localStorage.getItem('bib_cart'));
+        if (Array.isArray(latestCart)) shoppingCart = latestCart;
+
+        // Only refresh items with live catalog prices AFTER live DB pricing has arrived
+        if (window.BIB_LIVE_PRICES_READY || window.DB_FETCH_COMPLETED) {
+            let cartRefreshed = false;
+            shoppingCart.forEach(item => {
+                const prod = _findCatalogProductForCartItem(item, window.productsData || []);
+                if (prod) {
+                    const liveBasePrice = resolveCartItemBasePrice(item, prod);
+                    if (liveBasePrice > 0 && Number(item.price || 0) !== liveBasePrice) {
+                        item.price = liveBasePrice;
+                        cartRefreshed = true;
+                    }
+                }
+                const nextDisc = prod ? getEffectiveProductDiscount(prod) : getEffectiveProductDiscount(item);
+                if (Number(item.discount || 0) !== nextDisc) {
+                    item.discount = nextDisc;
                     cartRefreshed = true;
                 }
+            });
+            if (cartRefreshed) {
+                try { localStorage.setItem('bib_cart', JSON.stringify(shoppingCart)); } catch(e) {}
             }
-            const nextDisc = prod ? getEffectiveProductDiscount(prod) : getEffectiveProductDiscount(item);
-            if (Number(item.discount || 0) !== nextDisc) {
-                item.discount = nextDisc;
-                cartRefreshed = true;
-            }
-        });
-        if (cartRefreshed) {
-            try { localStorage.setItem('bib_cart', JSON.stringify(shoppingCart)); } catch(e) {}
         }
     } catch(e) {}
     // Update all cart badges across the nav bar
@@ -2042,6 +2180,30 @@ function renderCart() {
         void b.offsetWidth; // Force reflow
         b.classList.add('pop');
     });
+
+    // Avoid flashing old cached discounts in cart drawer / cart page while live prices are syncing (~150ms)
+    const waitingForLivePrices = shoppingCart.length > 0 && !window.BIB_LIVE_PRICES_READY && !window.DB_FETCH_COMPLETED && !window._cartSyncFallbackReady;
+    if (waitingForLivePrices) {
+        const loadingMarkup = '<div style="text-align:center; padding: 36px 16px; color:#777; font-size:13px;">Loading latest prices...</div>';
+        const drawerItems = document.getElementById('cart-items-container');
+        if (drawerItems) drawerItems.innerHTML = loadingMarkup;
+        const standaloneItemsWait = document.getElementById('cart-items-list');
+        if (standaloneItemsWait) standaloneItemsWait.innerHTML = loadingMarkup;
+        const standaloneSummaryWait = document.getElementById('summary-details');
+        if (standaloneSummaryWait) standaloneSummaryWait.innerHTML = '<div style="opacity:0.7; font-size:14px; padding:12px 0;">Syncing live discounts...</div>';
+        if (!window._cartWaitingLiveSync) {
+            window._cartWaitingLiveSync = true;
+            const waiter = (typeof window.ensureBibLivePrices === 'function')
+                ? window.ensureBibLivePrices(5000)
+                : Promise.resolve();
+            waiter.finally(() => {
+                window._cartWaitingLiveSync = false;
+                window._cartSyncFallbackReady = true;
+                renderCart();
+            });
+        }
+        return;
+    }
     
     // Render Sidebar Cart Drawer if it exists
     const cartDrawer = document.getElementById('cart-drawer');
@@ -2316,12 +2478,14 @@ async function loadGlobalSettings() {
     }
 }
 
-// Call initially for instant 0ms rendering
+// Call initially (skeletons render until live prices finish syncing)
 document.addEventListener('DOMContentLoaded', () => {
-    loadGlobalSettings();
+    if (window._shippingFee === undefined) {
+        loadGlobalSettings();
+    }
     if (typeof renderHomeAllProducts === 'function') renderHomeAllProducts();
     if (typeof renderFeaturedProducts === 'function') renderFeaturedProducts();
-    setTimeout(renderCart, 200);
+    renderCart();
 });
 
 // --- HOME ALL PRODUCTS GRID ---
@@ -2445,8 +2609,8 @@ window.renderHomeAllProducts = function() {
     const grid = document.getElementById('hap-grid');
     if (!grid) return;
 
-    // If no products available at all, show skeletons
-    if (!window.productsData || window.productsData.length === 0) {
+    // Show skeletons until live DB prices/discounts are synced (eliminates old discount flash)
+    if ((!window.BIB_LIVE_PRICES_READY && !window.DB_FETCH_COMPLETED) || !window.productsData || window.productsData.length === 0) {
         grid.innerHTML = Array(8).fill(0).map(() => `
           <div class="skeleton-card">
             <div class="skeleton-element skeleton-img"></div>

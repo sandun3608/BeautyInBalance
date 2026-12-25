@@ -3,30 +3,122 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const axios = require('axios');
 const Product = require('../models/Product');
+const Setting = require('../models/Setting');
 const { protect, adminOnly } = require('../middleware/auth');
+
+const setNoCacheHeaders = (res) => {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+};
+
+const compactProductPayload = (p) => {
+    if (!p || !Array.isArray(p.images) || p.images.length === 0 || !p.img) return p;
+    let changed = false;
+    const compactImages = p.images.map(entry => {
+        if (entry === p.img) {
+            changed = true;
+            return '__SAME_AS_IMG__';
+        }
+        return entry;
+    });
+    return changed ? { ...p, images: compactImages } : p;
+};
 
 // @route   GET /api/products
 router.get('/', async (req, res) => {
+    setNoCacheHeaders(res);
     try {
         // If DB is not connected, jump to fallback immediately
         if (mongoose.connection.readyState !== 1) {
             throw new Error("DB not connected");
         }
-        const products = await Product.find({}).sort({ createdAt: -1 });
-        
-        // Prevent browser/CDN caching of API response
-        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        res.setHeader('Pragma', 'no-cache');
-        res.setHeader('Expires', '0');
-        
-        res.json(products);
+        const products = await Product.find({}).sort({ createdAt: -1 }).lean();
+        const output = req.query.compact === '1'
+            ? products.map(compactProductPayload)
+            : products;
+
+        res.json(output);
     } catch (error) {
         console.error("GET Products ERROR:", error.message);
         try {
             const local = require('../extracted_products');
-            res.status(200).json(local);
+            const output = req.query.compact === '1' && Array.isArray(local)
+                ? local.map(compactProductPayload)
+                : local;
+            res.status(200).json(output);
         } catch (e) {
             res.status(500).json({ message: 'DB offline & fallback failed!' });
+        }
+    }
+});
+
+// @route   GET /api/products/live-prices
+// @desc    Ultra-lightweight live pricing, discount, stock, flash sale & shipping sync (no base64 images)
+router.get('/live-prices', async (req, res) => {
+    setNoCacheHeaders(res);
+    try {
+        if (mongoose.connection.readyState !== 1) {
+            throw new Error('DB not connected');
+        }
+
+        let query = {};
+        if (req.query.ids) {
+            const rawIds = String(req.query.ids)
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+            if (rawIds.length > 0) {
+                const baseIds = [...new Set(rawIds.map(id => id.includes('__var__') ? id.split('__var__')[0] : id))];
+                const objectIds = baseIds
+                    .filter(id => mongoose.Types.ObjectId.isValid(id))
+                    .map(id => new mongoose.Types.ObjectId(id));
+                const orFilters = [{ id: { $in: baseIds } }];
+                if (objectIds.length > 0) orFilters.push({ _id: { $in: objectIds } });
+                query = { $or: orFilters };
+            }
+        }
+
+        const [products, settings] = await Promise.all([
+            Product.find(query, '_id id name price discount stock variants updatedAt').lean(),
+            Setting.find({ key: { $in: ['flash_sale', 'shippingFee'] } }).lean().catch(() => [])
+        ]);
+
+        const settingsMap = {};
+        (settings || []).forEach(doc => {
+            if (doc && doc.key) settingsMap[doc.key] = doc.value;
+        });
+
+        return res.json({
+            products,
+            flashSale: settingsMap.flash_sale !== undefined ? settingsMap.flash_sale : null,
+            shippingFee: settingsMap.shippingFee !== undefined ? Number(settingsMap.shippingFee) : 350,
+            ts: Date.now()
+        });
+    } catch (error) {
+        console.error('GET Live Prices ERROR:', error.message);
+        try {
+            const local = require('../extracted_products');
+            const slim = Array.isArray(local)
+                ? local.map(p => ({
+                    _id: p._id,
+                    id: p.id,
+                    name: p.name,
+                    price: p.price,
+                    discount: p.discount || 0,
+                    stock: p.stock,
+                    variants: p.variants || []
+                }))
+                : [];
+            return res.status(200).json({
+                products: slim,
+                flashSale: null,
+                shippingFee: 350,
+                ts: Date.now(),
+                fallback: true
+            });
+        } catch (e) {
+            return res.status(500).json({ message: 'Failed to load live prices' });
         }
     }
 });
@@ -347,10 +439,11 @@ router.post('/bulk-update', protect, adminOnly, async (req, res) => {
 
 // @route   GET /api/products/:id
 router.get('/:id', async (req, res) => {
+    setNoCacheHeaders(res);
     try {
         let p;
-        if (mongoose.Types.ObjectId.isValid(req.params.id)) p = await Product.findById(req.params.id);
-        if (!p) p = await Product.findOne({ id: req.params.id });
+        if (mongoose.Types.ObjectId.isValid(req.params.id)) p = await Product.findById(req.params.id).lean();
+        if (!p) p = await Product.findOne({ id: req.params.id }).lean();
 
         if (p) res.json(p);
         else res.status(404).json({ message: 'Product Not Found in DB!' });
