@@ -117,6 +117,7 @@ const settingsRoutes = require('./routes/settingsRoutes');
 const slideRoutes = require('./routes/slideRoutes');
 const subscriberRoutes = require('./routes/subscriberRoutes');
 const brandRoutes = require('./routes/brandRoutes');
+const couponRoutes = require('./routes/couponRoutes');
 
 app.use('/api/products', productRoutes);
 app.use('/api/users', userRoutes);
@@ -128,6 +129,7 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/slides', slideRoutes);
 app.use('/api/subscribers', subscriberRoutes);
 app.use('/api/brands', brandRoutes);
+app.use('/api/coupons', couponRoutes);
 
 // Health Check API
 app.get('/api/health', (req, res) => {

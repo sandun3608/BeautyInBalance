@@ -2037,6 +2037,7 @@
           <li style="border-bottom: 1px solid rgba(255,255,255,0.03);"><div id="nav-brands" class="admin-nav-link" onclick="window.switchTab('brands', this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h20M12 2v20M5 5l14 14M19 5L5 19"/></svg> Brands</div></li>
             <li style="border-bottom: 1px solid rgba(255,255,255,0.03);"><div id="nav-subscribers" class="admin-nav-link" onclick="window.switchTab('subscribers', this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Subscribers</div></li>
             <li style="border-bottom: 1px solid rgba(255,255,255,0.03);"><div id="nav-offers" class="admin-nav-link" onclick="window.switchTab('offers', this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Offer Maintaining</div></li>
+            <li style="border-bottom: 1px solid rgba(255,255,255,0.03);"><div id="nav-coupons" class="admin-nav-link" onclick="window.switchTab('coupons', this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg> Coupon Codes</div></li>
           <li style="border-bottom: 1px solid rgba(255,255,255,0.03);"><div id="nav-home-all" class="admin-nav-link" onclick="window.switchTab('home-all', this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Home 'ALL' Products</div></li>
           <li style="border-bottom: 1px solid rgba(255,255,255,0.03);"><div id="nav-brand-order" class="admin-nav-link" onclick="window.switchTab('brand-order', this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="7" cy="6" r="1.5" fill="currentColor"/><circle cx="7" cy="12" r="1.5" fill="currentColor"/><circle cx="7" cy="18" r="1.5" fill="currentColor"/></svg> Home Brand Order</div></li>
           <li style="border-bottom: 1px solid rgba(255,255,255,0.03);"><div id="nav-today-deals" class="admin-nav-link" onclick="window.switchTab('today-deals', this)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg> Today's Deals</div></li>
@@ -2735,6 +2736,177 @@
                     <!-- JS renders product rows here -->
                   </tbody>
                 </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- GENERATE COUPON CODES TAB -->
+          <div id="tab-coupons" class="admin-content" style="padding-bottom: 120px;">
+            <div class="admin-section">
+              <!-- Dark Hero Metrics Banner -->
+              <div style="background: linear-gradient(135deg, #18181b 0%, #2a1b15 100%); border-radius: 20px; padding: 28px 32px; color: #fff; margin-bottom: 24px; box-shadow: 0 12px 35px rgba(0,0,0,0.16); border: 1px solid rgba(207, 165, 106, 0.25);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap;">
+                      <span style="background: linear-gradient(135deg, #c5965a, #a87c48); color: #fff; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;">Customer Loyalty</span>
+                      <h3 style="margin: 0; font-size: 24px; font-weight: 800; color: #fff;">Generate Coupon Codes</h3>
+                    </div>
+                    <p style="margin: 0; font-size: 13.5px; color: rgba(255,255,255,0.75); max-width: 680px; line-height: 1.5;">Create custom or random promo codes to share with returning &amp; VIP customers. Set discount amount, expiry date, track usage, or cancel any code anytime.</p>
+                  </div>
+                  <button type="button" onclick="window.fetchAdminCoupons(true)" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;">
+                    ↻ Refresh List
+                  </button>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.1);">
+                  <div style="background: rgba(255,255,255,0.06); padding: 14px 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08);">
+                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-bottom: 4px;">Total Coupons</div>
+                    <div id="cpn-stat-total" style="font-size: 22px; font-weight: 800; color: #fff;">0</div>
+                  </div>
+                  <div style="background: rgba(255,255,255,0.06); padding: 14px 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08);">
+                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-bottom: 4px;">Active Now</div>
+                    <div id="cpn-stat-active" style="font-size: 22px; font-weight: 800; color: #10b981;">0</div>
+                  </div>
+                  <div style="background: rgba(255,255,255,0.06); padding: 14px 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08);">
+                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-bottom: 4px;">Cancelled / Expired</div>
+                    <div id="cpn-stat-inactive" style="font-size: 22px; font-weight: 800; color: #f87171;">0</div>
+                  </div>
+                  <div style="background: rgba(255,255,255,0.06); padding: 14px 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08);">
+                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-bottom: 4px;">Total Redemptions</div>
+                    <div id="cpn-stat-uses" style="font-size: 22px; font-weight: 800; color: #38bdf8;">0</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Create / Generate Coupon Form Card -->
+              <div style="background: #ffffff; border-radius: 20px; padding: 26px 28px; margin-bottom: 26px; box-shadow: var(--shadow-sm); border: 1px solid var(--admin-border);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #f1f1f4;">
+                  <div>
+                    <h4 style="margin: 0; font-size: 18px; font-weight: 800; color: #1E1B29;">✨ Generate New Coupon Code</h4>
+                    <p style="margin: 4px 0 0 0; font-size: 12.5px; color: #6b7280;">Type your own custom code (e.g. <code>VIP15</code>) or click <strong>Random</strong> to auto-generate one.</p>
+                  </div>
+                </div>
+
+                <form id="coupon-create-form" onsubmit="window.handleCreateCoupon(event)">
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; margin-bottom: 18px;">
+                    <!-- Coupon Code + Random Generator -->
+                    <div>
+                      <label style="display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #52525b; margin-bottom: 7px;">Coupon Code *</label>
+                      <div style="display: flex; gap: 8px;">
+                        <input type="text" id="cpn-code-input" placeholder="e.g. VIP15 or click Random" maxlength="32" autocomplete="off"
+                          oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '')"
+                          style="flex: 1; min-width: 0; padding: 11px 14px; border: 1.5px solid #e4e4e7; border-radius: 10px; font-size: 14px; font-weight: 700; letter-spacing: 0.08em; font-family: monospace; color: #18181b; background: #fafafa; outline: none;" />
+                        <button type="button" onclick="window.generateRandomCouponInput()" title="Generate random code"
+                          style="padding: 0 14px; border-radius: 10px; border: 1.5px solid #c5965a; background: #fdf8f2; color: #8c5a2b; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; transition: 0.2s;">
+                          ⚡ Random
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Discount Type -->
+                    <div>
+                      <label style="display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #52525b; margin-bottom: 7px;">Discount Type *</label>
+                      <select id="cpn-discount-type" onchange="window.updateCouponDiscountTypeUI()"
+                        style="width: 100%; padding: 11px 14px; border: 1.5px solid #e4e4e7; border-radius: 10px; font-size: 14px; font-weight: 600; color: #18181b; background: #fafafa; outline: none; box-sizing: border-box;">
+                        <option value="percent">Percentage (% OFF)</option>
+                        <option value="fixed">Fixed Amount (Rs. OFF)</option>
+                      </select>
+                    </div>
+
+                    <!-- Discount Amount + Quick Picks -->
+                    <div>
+                      <label id="cpn-discount-val-label" style="display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #52525b; margin-bottom: 7px;">Discount Percentage (%) *</label>
+                      <input type="number" id="cpn-discount-val" placeholder="e.g. 15" min="1" max="100" step="0.5" required
+                        style="width: 100%; padding: 11px 14px; border: 1.5px solid #e4e4e7; border-radius: 10px; font-size: 14px; font-weight: 700; color: #18181b; background: #fafafa; outline: none; box-sizing: border-box;" />
+                      <div id="cpn-quick-discounts" style="display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap;">
+                        <button type="button" onclick="document.getElementById('cpn-discount-val').value=5" style="padding: 3px 9px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #374151; cursor: pointer;">5%</button>
+                        <button type="button" onclick="document.getElementById('cpn-discount-val').value=10" style="padding: 3px 9px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #374151; cursor: pointer;">10%</button>
+                        <button type="button" onclick="document.getElementById('cpn-discount-val').value=15" style="padding: 3px 9px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #374151; cursor: pointer;">15%</button>
+                        <button type="button" onclick="document.getElementById('cpn-discount-val').value=20" style="padding: 3px 9px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #374151; cursor: pointer;">20%</button>
+                        <button type="button" onclick="document.getElementById('cpn-discount-val').value=25" style="padding: 3px 9px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #374151; cursor: pointer;">25%</button>
+                      </div>
+                    </div>
+
+                    <!-- Expiry Date + Quick Presets -->
+                    <div>
+                      <label style="display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #52525b; margin-bottom: 7px;">Expiry Date *</label>
+                      <input type="date" id="cpn-expiry-date" required
+                        style="width: 100%; padding: 11px 14px; border: 1.5px solid #e4e4e7; border-radius: 10px; font-size: 14px; font-weight: 600; color: #18181b; background: #fafafa; outline: none; box-sizing: border-box;" />
+                      <div style="display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap;">
+                        <button type="button" onclick="window.setCouponExpiryPreset(3)" style="padding: 3px 9px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #374151; cursor: pointer;">+3 Days</button>
+                        <button type="button" onclick="window.setCouponExpiryPreset(7)" style="padding: 3px 9px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #374151; cursor: pointer;">+7 Days</button>
+                        <button type="button" onclick="window.setCouponExpiryPreset(14)" style="padding: 3px 9px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #374151; cursor: pointer;">+14 Days</button>
+                        <button type="button" onclick="window.setCouponExpiryPreset(30)" style="padding: 3px 9px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #374151; cursor: pointer;">+30 Days</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Optional Controls Row -->
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; padding-top: 16px; border-top: 1px dashed #e4e4e7; margin-bottom: 20px;">
+                    <div>
+                      <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #71717a; margin-bottom: 6px;">Min Order Amount (Rs. Optional)</label>
+                      <input type="number" id="cpn-min-order" placeholder="0 (No minimum)" min="0" step="100"
+                        style="width: 100%; padding: 10px 13px; border: 1.5px solid #e4e4e7; border-radius: 10px; font-size: 13.5px; color: #18181b; background: #fff; outline: none; box-sizing: border-box;" />
+                    </div>
+                    <div>
+                      <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #71717a; margin-bottom: 6px;">Max Uses (Optional)</label>
+                      <input type="number" id="cpn-max-uses" placeholder="Leave blank for unlimited" min="1" step="1"
+                        style="width: 100%; padding: 10px 13px; border: 1.5px solid #e4e4e7; border-radius: 10px; font-size: 13.5px; color: #18181b; background: #fff; outline: none; box-sizing: border-box;" />
+                    </div>
+                    <div>
+                      <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #71717a; margin-bottom: 6px;">Note / Label (Optional)</label>
+                      <input type="text" id="cpn-note" placeholder="e.g. Returning VIP Customers" maxlength="120"
+                        style="width: 100%; padding: 10px 13px; border: 1.5px solid #e4e4e7; border-radius: 10px; font-size: 13.5px; color: #18181b; background: #fff; outline: none; box-sizing: border-box;" />
+                    </div>
+                  </div>
+
+                  <div style="display: flex; justify-content: flex-end; gap: 12px; align-items: center; flex-wrap: wrap;">
+                    <span id="cpn-form-feedback" style="font-size: 13px; font-weight: 600; margin-right: auto;"></span>
+                    <button type="submit" id="btn-create-coupon" class="admin-btn"
+                      style="background: linear-gradient(135deg, #c5965a 0%, #a87c48 100%); color: #fff; padding: 13px 28px; border-radius: 12px; font-weight: 800; font-size: 14px; border: none; cursor: pointer; box-shadow: 0 6px 18px rgba(197, 150, 90, 0.32);">
+                      🎟️ Create Coupon Code
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Created Coupons List & Full Details -->
+              <div style="background: #ffffff; border-radius: 20px; padding: 24px 26px; box-shadow: var(--shadow-sm); border: 1px solid var(--admin-border);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 18px;">
+                  <div>
+                    <h4 style="margin: 0; font-size: 18px; font-weight: 800; color: #1E1B29;">All Created Coupon Codes</h4>
+                    <p style="margin: 3px 0 0 0; font-size: 12.5px; color: #6b7280;">Copy any active code to share with customers, or cancel/delete codes anytime.</p>
+                  </div>
+                  <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <div id="cpn-filter-pills" style="display: inline-flex; background: #f4f4f5; padding: 4px; border-radius: 10px; gap: 4px;">
+                      <button type="button" class="cpn-filter-btn active" data-filter="all" onclick="window.setCouponFilter('all', this)" style="padding: 6px 12px; border: none; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; background: #18181b; color: #fff;">All</button>
+                      <button type="button" class="cpn-filter-btn" data-filter="active" onclick="window.setCouponFilter('active', this)" style="padding: 6px 12px; border: none; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; background: transparent; color: #52525b;">Active</button>
+                      <button type="button" class="cpn-filter-btn" data-filter="expired" onclick="window.setCouponFilter('expired', this)" style="padding: 6px 12px; border: none; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; background: transparent; color: #52525b;">Expired</button>
+                      <button type="button" class="cpn-filter-btn" data-filter="cancelled" onclick="window.setCouponFilter('cancelled', this)" style="padding: 6px 12px; border: none; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; background: transparent; color: #52525b;">Cancelled</button>
+                    </div>
+                    <input type="text" id="cpn-search-input" placeholder="Search code or note..." oninput="window.renderAdminCouponsTable()"
+                      style="padding: 8px 13px; border: 1.5px solid #e4e4e7; border-radius: 10px; font-size: 13px; width: 190px; outline: none;" />
+                  </div>
+                </div>
+
+                <div class="admin-table-wrap" style="overflow-x: auto;">
+                  <table class="admin-table" style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                      <tr>
+                        <th>Coupon Code</th>
+                        <th>Discount</th>
+                        <th>Status</th>
+                        <th>Expiry Date</th>
+                        <th>Usage</th>
+                        <th>Details / Created</th>
+                        <th style="text-align: right;">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-coupons-tbody">
+                      <tr><td colspan="7" style="text-align: center; padding: 36px; color: #888;">Loading coupon codes...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
@@ -7103,6 +7275,8 @@
         'analytics': 'Business Intelligence', 
         'support': 'Customer Support',
         'brands': 'Brand Logos',
+        'offers': 'Offer Maintaining',
+        'coupons': 'Coupon Code Manager',
         'home-all': "Home 'ALL' Products Customizer",
         'brand-order': "Home Page Brand Tabs Order",
         'today-deals': "Today's Deals & Clearance Slider",
@@ -7160,6 +7334,7 @@
       if (tabId === 'home-all' && typeof window.loadHomeAllTab === 'function') window.loadHomeAllTab();
       if (tabId === 'brand-order' && typeof window.loadBrandOrderTab === 'function') window.loadBrandOrderTab();
       if (tabId === 'today-deals' && typeof window.loadTodayDealsTab === 'function') window.loadTodayDealsTab();
+      if (tabId === 'coupons' && typeof window.fetchAdminCoupons === 'function') window.fetchAdminCoupons();
     };
 
     const fallbackProducts = [
@@ -8426,6 +8601,15 @@
             </div>
             `;
         }).join('');
+
+        if (order.couponCode && Number(order.couponDiscount || 0) > 0) {
+          itemsDiv.innerHTML += `
+            <div style="margin-top: 10px; padding: 10px 14px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
+              <span style="font-weight: 700; color: #065f46;">🎟️ Coupon Applied: <code style="background:#fff; padding:2px 7px; border-radius:5px; border:1px solid #6ee7b7; color:#047857;">${order.couponCode}</code></span>
+              <span style="font-weight: 800; color: #16a34a;">-Rs. ${Number(order.couponDiscount).toLocaleString()}</span>
+            </div>
+          `;
+        }
         
         document.getElementById('customer-modal').style.display = 'flex';
     };
@@ -11489,6 +11673,466 @@
     </div>
   </div>
   <script src="quick-backup.js?v=1"></script>
+  <script>
+    // =========================================================================
+    // 🎟️ ADMIN COUPON CODE MANAGER
+    // =========================================================================
+    (function() {
+      let adminCouponsList = [];
+      let activeCouponFilter = 'all';
+
+      function getApiBase() {
+        return window.BASE_URL || (typeof BASE_URL !== 'undefined' ? BASE_URL : '/api');
+      }
+
+      function getAuthToken() {
+        return localStorage.getItem('userToken') || localStorage.getItem('token') || localStorage.getItem('adminToken') || '';
+      }
+
+      function escHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function toLocalDateStr(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function initCouponDateInput() {
+        const inp = document.getElementById('cpn-expiry-date');
+        if (!inp) return;
+        const today = new Date();
+        inp.min = toLocalDateStr(today);
+        if (!inp.value) {
+          const def = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+          inp.value = toLocalDateStr(def);
+        }
+      }
+
+      window.setCouponExpiryPreset = function(days) {
+        const inp = document.getElementById('cpn-expiry-date');
+        if (!inp) return;
+        const target = new Date(Date.now() + Number(days) * 24 * 60 * 60 * 1000);
+        inp.value = toLocalDateStr(target);
+      };
+
+      window.generateRandomCouponInput = function() {
+        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let suffix = '';
+        for (let i = 0; i < 6; i++) {
+          suffix += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+        }
+        const inp = document.getElementById('cpn-code-input');
+        if (inp) {
+          inp.value = 'BIB-' + suffix;
+          inp.focus();
+        }
+      };
+
+      window.updateCouponDiscountTypeUI = function() {
+        const typeEl = document.getElementById('cpn-discount-type');
+        const labelEl = document.getElementById('cpn-discount-val-label');
+        const valEl = document.getElementById('cpn-discount-val');
+        const quickEl = document.getElementById('cpn-quick-discounts');
+        if (!typeEl || !valEl) return;
+
+        const isFixed = typeEl.value === 'fixed';
+        if (labelEl) {
+          labelEl.textContent = isFixed ? 'Discount Amount (Rs.) *' : 'Discount Percentage (%) *';
+        }
+        valEl.placeholder = isFixed ? 'e.g. 500' : 'e.g. 15';
+        valEl.max = isFixed ? '500000' : '100';
+        valEl.step = isFixed ? '50' : '0.5';
+
+        if (quickEl) {
+          const presets = isFixed
+            ? [
+                { label: 'Rs. 250', val: 250 },
+                { label: 'Rs. 500', val: 500 },
+                { label: 'Rs. 1,000', val: 1000 },
+                { label: 'Rs. 1,500', val: 1500 },
+                { label: 'Rs. 2,000', val: 2000 }
+              ]
+            : [
+                { label: '5%', val: 5 },
+                { label: '10%', val: 10 },
+                { label: '15%', val: 15 },
+                { label: '20%', val: 20 },
+                { label: '25%', val: 25 }
+              ];
+          quickEl.innerHTML = presets.map(p =>
+            `<button type="button" onclick="document.getElementById('cpn-discount-val').value=${p.val}" style="padding: 3px 9px; font-size: 11px; font-weight: 700; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #374151; cursor: pointer;">${p.label}</button>`
+          ).join('');
+        }
+      };
+
+      window.setCouponFilter = function(filter, btnEl) {
+        activeCouponFilter = filter;
+        document.querySelectorAll('#cpn-filter-pills .cpn-filter-btn').forEach(b => {
+          b.style.background = 'transparent';
+          b.style.color = '#52525b';
+          b.classList.remove('active');
+        });
+        if (btnEl) {
+          btnEl.style.background = '#18181b';
+          btnEl.style.color = '#fff';
+          btnEl.classList.add('active');
+        }
+        window.renderAdminCouponsTable();
+      };
+
+      function getDerivedStatus(c) {
+        if (c.isActive === false) return 'cancelled';
+        const expMs = c.expiresAt ? new Date(c.expiresAt).getTime() : 0;
+        if (!expMs || isNaN(expMs) || Date.now() > expMs) return 'expired';
+        if (c.maxUses !== null && c.maxUses !== undefined && Number(c.maxUses) > 0 && Number(c.usedCount || 0) >= Number(c.maxUses)) {
+          return 'limit_reached';
+        }
+        return 'active';
+      }
+
+      function updateCouponMetrics() {
+        const total = adminCouponsList.length;
+        let active = 0;
+        let inactive = 0;
+        let totalUses = 0;
+
+        adminCouponsList.forEach(c => {
+          const st = getDerivedStatus(c);
+          if (st === 'active') active++;
+          else inactive++;
+          totalUses += Number(c.usedCount || 0);
+        });
+
+        const elTotal = document.getElementById('cpn-stat-total');
+        const elActive = document.getElementById('cpn-stat-active');
+        const elInactive = document.getElementById('cpn-stat-inactive');
+        const elUses = document.getElementById('cpn-stat-uses');
+        if (elTotal) elTotal.textContent = total;
+        if (elActive) elActive.textContent = active;
+        if (elInactive) elInactive.textContent = inactive;
+        if (elUses) elUses.textContent = totalUses;
+      }
+
+      window.renderAdminCouponsTable = function() {
+        const tbody = document.getElementById('admin-coupons-tbody');
+        if (!tbody) return;
+
+        const q = (document.getElementById('cpn-search-input')?.value || '').trim().toLowerCase();
+        const filtered = adminCouponsList.filter(c => {
+          const st = getDerivedStatus(c);
+          if (activeCouponFilter === 'active' && st !== 'active') return false;
+          if (activeCouponFilter === 'expired' && st !== 'expired' && st !== 'limit_reached') return false;
+          if (activeCouponFilter === 'cancelled' && st !== 'cancelled') return false;
+          if (q) {
+            const hay = `${c.code || ''} ${c.note || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 38px 16px; color: #71717a; font-size: 13.5px;">No coupon codes found${activeCouponFilter !== 'all' ? ' for this filter' : ''}. Generate one above!</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(c => {
+          const st = getDerivedStatus(c);
+          let statusBadge = '';
+          if (st === 'active') {
+            statusBadge = `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:#dcfce7;color:#15803d;"><span style="width:6px;height:6px;border-radius:50%;background:#16a34a;"></span>ACTIVE</span>`;
+          } else if (st === 'cancelled') {
+            statusBadge = `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:#fee2e2;color:#b91c1c;"><span style="width:6px;height:6px;border-radius:50%;background:#dc2626;"></span>CANCELLED</span>`;
+          } else if (st === 'limit_reached') {
+            statusBadge = `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:#fef3c7;color:#b45309;"><span style="width:6px;height:6px;border-radius:50%;background:#d97706;"></span>LIMIT REACHED</span>`;
+          } else {
+            statusBadge = `<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:#f4f4f5;color:#52525b;"><span style="width:6px;height:6px;border-radius:50%;background:#71717a;"></span>EXPIRED</span>`;
+          }
+
+          const discDisplay = c.discountType === 'fixed'
+            ? `Rs. ${Number(c.discountValue || 0).toLocaleString()} OFF`
+            : `${Number(c.discountValue || 0)}% OFF`;
+
+          const minOrderHint = Number(c.minOrderAmount || 0) > 0
+            ? `<div style="font-size:11px;color:#71717a;margin-top:2px;">Min order: Rs. ${Number(c.minOrderAmount).toLocaleString()}</div>`
+            : `<div style="font-size:11px;color:#9ca3af;margin-top:2px;">No minimum order</div>`;
+
+          const expDate = c.expiresAt ? new Date(c.expiresAt) : null;
+          const expFormatted = expDate && !isNaN(expDate.getTime())
+            ? expDate.toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' })
+            : 'N/A';
+
+          let expSub = '';
+          if (expDate && !isNaN(expDate.getTime())) {
+            const diffMs = expDate.getTime() - Date.now();
+            if (diffMs <= 0) {
+              expSub = `<div style="font-size:11px;color:#ef4444;font-weight:600;margin-top:2px;">Ended</div>`;
+            } else {
+              const daysLeft = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+              expSub = `<div style="font-size:11px;color:#059669;font-weight:600;margin-top:2px;">${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left</div>`;
+            }
+          }
+
+          const usedCount = Number(c.usedCount || 0);
+          const usageText = (c.maxUses !== null && c.maxUses !== undefined && Number(c.maxUses) > 0)
+            ? `<strong>${usedCount}</strong> / ${Number(c.maxUses)}`
+            : `<strong>${usedCount}</strong> <span style="color:#9ca3af;font-size:11px;">(unlimited)</span>`;
+
+          const createdStr = c.createdAt
+            ? new Date(c.createdAt).toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' })
+            : '';
+
+          const canReactivate = st === 'cancelled' && expDate && expDate.getTime() > Date.now();
+          const safeCode = escHtml(c.code);
+          const safeId = escHtml(c._id);
+
+          return `
+            <tr style="${st !== 'active' ? 'opacity: 0.78;' : ''}">
+              <td data-label="Coupon Code">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <code style="background:#fdf8f2;border:1.5px solid #e6cfa8;color:#7c4d14;font-weight:800;font-size:13.5px;padding:5px 10px;border-radius:8px;letter-spacing:0.08em;">${safeCode}</code>
+                  <button type="button" onclick="window.copyCouponCode('${safeCode}', this)" title="Copy code"
+                    style="padding:4px 9px;border-radius:7px;border:1px solid #e4e4e7;background:#fff;color:#3f3f46;font-size:11px;font-weight:700;cursor:pointer;">
+                    📋 Copy
+                  </button>
+                </div>
+              </td>
+              <td data-label="Discount">
+                <div style="font-weight:800;font-size:14px;color:#18181b;">${discDisplay}</div>
+                ${minOrderHint}
+              </td>
+              <td data-label="Status">${statusBadge}</td>
+              <td data-label="Expiry Date">
+                <div style="font-weight:600;font-size:13px;color:#18181b;">${expFormatted}</div>
+                ${expSub}
+              </td>
+              <td data-label="Usage" style="font-size:13px;color:#27272a;">${usageText}</td>
+              <td data-label="Details">
+                <div style="font-size:12.5px;font-weight:600;color:#27272a;">${c.note ? escHtml(c.note) : '<span style="color:#a1a1aa;">—</span>'}</div>
+                <div style="font-size:11px;color:#9ca3af;margin-top:2px;">Created: ${createdStr}</div>
+              </td>
+              <td data-label="Actions" style="text-align:right;white-space:nowrap;">
+                <div style="display:inline-flex;gap:6px;align-items:center;justify-content:flex-end;">
+                  ${st === 'active'
+                    ? `<button type="button" onclick="window.cancelAdminCoupon('${safeId}', '${safeCode}')" style="padding:6px 11px;border-radius:8px;border:1px solid #fca5a5;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700;cursor:pointer;">Cancel</button>`
+                    : (canReactivate
+                        ? `<button type="button" onclick="window.reactivateAdminCoupon('${safeId}', '${safeCode}')" style="padding:6px 11px;border-radius:8px;border:1px solid #86efac;background:#f0fdf4;color:#15803d;font-size:11.5px;font-weight:700;cursor:pointer;">Reactivate</button>`
+                        : '')}
+                  <button type="button" onclick="window.deleteAdminCoupon('${safeId}', '${safeCode}')" title="Delete permanently"
+                    style="padding:6px 10px;border-radius:8px;border:1px solid #e4e4e7;background:#fff;color:#71717a;font-size:11.5px;font-weight:700;cursor:pointer;">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      };
+
+      window.copyCouponCode = function(code, btnEl) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(() => {});
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          ta.remove();
+        }
+        if (btnEl) {
+          const orig = btnEl.textContent;
+          btnEl.textContent = '✓ Copied';
+          btnEl.style.borderColor = '#16a34a';
+          btnEl.style.color = '#16a34a';
+          setTimeout(() => {
+            btnEl.textContent = orig;
+            btnEl.style.borderColor = '#e4e4e7';
+            btnEl.style.color = '#3f3f46';
+          }, 1500);
+        }
+      };
+
+      window.fetchAdminCoupons = async function() {
+        initCouponDateInput();
+        const tbody = document.getElementById('admin-coupons-tbody');
+        const token = getAuthToken();
+        if (!token) return;
+
+        try {
+          const res = await fetch(`${getApiBase()}/coupons?cb=${Date.now()}`, {
+            cache: 'no-store',
+            headers: { 'Authorization': 'Bearer ' + token }
+          });
+          if (res.status === 401) {
+            localStorage.clear();
+            window.location.href = 'login.html';
+            return;
+          }
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          adminCouponsList = Array.isArray(data) ? data : [];
+          updateCouponMetrics();
+          window.renderAdminCouponsTable();
+        } catch (err) {
+          console.error('Failed to load coupons:', err);
+          if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:30px;color:#ef4444;">Failed to load coupons (${escHtml(err.message)}). <button type="button" onclick="window.fetchAdminCoupons()" style="margin-left:8px;padding:4px 10px;border-radius:6px;border:1px solid #ddd;cursor:pointer;">Retry</button></td></tr>`;
+          }
+        }
+      };
+
+      window.handleCreateCoupon = async function(e) {
+        e.preventDefault();
+        const codeInput = document.getElementById('cpn-code-input');
+        const typeInput = document.getElementById('cpn-discount-type');
+        const valInput = document.getElementById('cpn-discount-val');
+        const expInput = document.getElementById('cpn-expiry-date');
+        const minInput = document.getElementById('cpn-min-order');
+        const maxInput = document.getElementById('cpn-max-uses');
+        const noteInput = document.getElementById('cpn-note');
+        const btn = document.getElementById('btn-create-coupon');
+        const fb = document.getElementById('cpn-form-feedback');
+
+        const rawCode = (codeInput?.value || '').trim().toUpperCase();
+        const discountType = typeInput?.value === 'fixed' ? 'fixed' : 'percent';
+        const discountValue = parseFloat(valInput?.value || '');
+        const expiresAt = (expInput?.value || '').trim();
+
+        if (!Number.isFinite(discountValue) || discountValue <= 0) {
+          if (fb) { fb.style.color = '#dc2626'; fb.textContent = 'Please enter a valid discount amount.'; }
+          return;
+        }
+        if (discountType === 'percent' && discountValue > 100) {
+          if (fb) { fb.style.color = '#dc2626'; fb.textContent = 'Percentage discount cannot exceed 100%.'; }
+          return;
+        }
+        if (!expiresAt) {
+          if (fb) { fb.style.color = '#dc2626'; fb.textContent = 'Please select an expiry date.'; }
+          return;
+        }
+
+        if (btn) { btn.disabled = true; btn.textContent = 'Creating...'; }
+        if (fb) { fb.textContent = ''; }
+
+        try {
+          const res = await fetch(`${getApiBase()}/coupons`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + getAuthToken()
+            },
+            body: JSON.stringify({
+              code: rawCode,
+              generateRandom: !rawCode,
+              discountType,
+              discountValue,
+              expiresAt,
+              minOrderAmount: minInput && minInput.value !== '' ? Number(minInput.value) : 0,
+              maxUses: maxInput && maxInput.value !== '' ? Number(maxInput.value) : null,
+              note: (noteInput?.value || '').trim()
+            })
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.message || 'Failed to create coupon');
+          }
+
+          adminCouponsList.unshift(data);
+          updateCouponMetrics();
+          window.renderAdminCouponsTable();
+
+          if (codeInput) codeInput.value = '';
+          if (valInput) valInput.value = '';
+          if (minInput) minInput.value = '';
+          if (maxInput) maxInput.value = '';
+          if (noteInput) noteInput.value = '';
+
+          if (fb) {
+            fb.style.color = '#16a34a';
+            fb.textContent = `✅ Coupon "${data.code}" created successfully!`;
+            setTimeout(() => { if (fb) fb.textContent = ''; }, 5000);
+          }
+          if (typeof showToast === 'function') {
+            showToast(`🎟️ Coupon ${data.code} created!`);
+          }
+        } catch (err) {
+          if (fb) {
+            fb.style.color = '#dc2626';
+            fb.textContent = '❌ ' + (err.message || 'Failed to create coupon.');
+          }
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '🎟️ Create Coupon Code'; }
+        }
+      };
+
+      window.cancelAdminCoupon = async function(id, code) {
+        if (!confirm(`Cancel coupon code "${code}"?\nCustomers will immediately be blocked from using it at checkout.`)) return;
+        try {
+          const res = await fetch(`${getApiBase()}/coupons/${encodeURIComponent(id)}/cancel`, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + getAuthToken() }
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || 'Failed to cancel coupon');
+          const idx = adminCouponsList.findIndex(c => String(c._id) === String(id));
+          if (idx !== -1) adminCouponsList[idx] = data;
+          updateCouponMetrics();
+          window.renderAdminCouponsTable();
+          if (typeof showToast === 'function') showToast(`🚫 Coupon ${code} cancelled.`);
+        } catch (err) {
+          alert('Error: ' + err.message);
+        }
+      };
+
+      window.reactivateAdminCoupon = async function(id, code) {
+        if (!confirm(`Reactivate coupon code "${code}"?`)) return;
+        try {
+          const res = await fetch(`${getApiBase()}/coupons/${encodeURIComponent(id)}/reactivate`, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + getAuthToken() }
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || 'Failed to reactivate coupon');
+          const idx = adminCouponsList.findIndex(c => String(c._id) === String(id));
+          if (idx !== -1) adminCouponsList[idx] = data;
+          updateCouponMetrics();
+          window.renderAdminCouponsTable();
+          if (typeof showToast === 'function') showToast(`✅ Coupon ${code} reactivated.`);
+        } catch (err) {
+          alert('Error: ' + err.message);
+        }
+      };
+
+      window.deleteAdminCoupon = async function(id, code) {
+        if (!confirm(`Permanently delete coupon code "${code}"? This cannot be undone.`)) return;
+        try {
+          const res = await fetch(`${getApiBase()}/coupons/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + getAuthToken() }
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || 'Failed to delete coupon');
+          adminCouponsList = adminCouponsList.filter(c => String(c._id) !== String(id));
+          updateCouponMetrics();
+          window.renderAdminCouponsTable();
+          if (typeof showToast === 'function') showToast(`🗑️ Coupon ${code} deleted.`);
+        } catch (err) {
+          alert('Error: ' + err.message);
+        }
+      };
+
+      document.addEventListener('DOMContentLoaded', initCouponDateInput);
+    })();
+  </script>
 </body>
 </html>
 

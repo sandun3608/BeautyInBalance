@@ -88,6 +88,7 @@ const sendOrderConfirmation = async (order) => {
                         <p>You have received a new order from <strong>${customerName}</strong>.</p>
                         <h3 style="border-bottom: 1px solid #eee; padding-bottom: 10px;">Order Details</h3>
                         <ul>${itemsList}</ul>
+                        ${(order.couponCode && Number(order.couponDiscount || 0) > 0) ? `<p><strong>Coupon Applied:</strong> ${order.couponCode} (<span style="color:#16a34a;">-Rs. ${Number(order.couponDiscount).toLocaleString()}</span>)</p>` : ''}
                         <p><strong>Total Price:</strong> Rs. ${Number(order.totalPrice).toLocaleString()}</p>
                         <p><strong>Payment Method:</strong> ${order.paymentMethod}</p>
                         <p><strong>Payment Status:</strong> ${paymentStatusText}</p>
@@ -175,6 +176,15 @@ const sendOrderConfirmation = async (order) => {
 
                                     <!-- Total Amount Table -->
                                     <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; margin-top: 14px; border-top: 1px solid #ECE3D6; padding-top: 14px;">
+                                        ${(order.couponCode && Number(order.couponDiscount || 0) > 0) ? `
+                                        <tr>
+                                            <td align="left" style="font-size: 13px; font-weight: 600; color: #16a34a; padding-bottom: 8px; vertical-align: middle;">
+                                                🎟️ Coupon (${order.couponCode}):
+                                            </td>
+                                            <td align="right" style="font-size: 14px; font-weight: 700; color: #16a34a; padding-bottom: 8px; vertical-align: middle;">
+                                                -Rs. ${Number(order.couponDiscount).toLocaleString()}
+                                            </td>
+                                        </tr>` : ''}
                                         <tr>
                                             <td align="left" style="font-size: 15px; font-weight: 700; color: #2D2727; vertical-align: middle;">
                                                 Total Amount:

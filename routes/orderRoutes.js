@@ -5,6 +5,8 @@ const axios = require('axios');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Setting = require('../models/Setting');
+const Coupon = require('../models/Coupon');
+const { evaluateCouponServerSide } = require('./couponRoutes');
 const { protect, adminOnly } = require('../middleware/auth');
 
 // Helper: Check whether flash sale setting is currently active
@@ -19,8 +21,8 @@ const isFlashSaleActive = (sale) => {
 // Helper: Escape regex special characters
 const escapeRegex = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Helper: Recalculate authoritative item prices, shipping, and total from MongoDB
-const verifyOrderPricing = async (rawItems, paymentMethod, clientShippingPrice) => {
+// Helper: Recalculate authoritative item prices, coupon discount, shipping, and total from MongoDB
+const verifyOrderPricing = async (rawItems, paymentMethod, clientShippingPrice, rawCouponCode) => {
     const [flashSaleDoc, shippingFeeDoc] = await Promise.all([
         Setting.findOne({ key: 'flash_sale' }).lean().catch(() => null),
         Setting.findOne({ key: 'shippingFee' }).lean().catch(() => null)
@@ -123,11 +125,32 @@ const verifyOrderPricing = async (rawItems, paymentMethod, clientShippingPrice) 
         ? Number(shippingFeeDoc.value)
         : (clientShippingPrice != null && !isNaN(Number(clientShippingPrice)) ? Number(clientShippingPrice) : 450);
 
-    const verifiedTotalPrice = itemsSubtotal + verifiedShippingPrice;
+    let appliedCouponCode = null;
+    let appliedCouponDiscount = 0;
+    let appliedCouponDocId = null;
+
+    if (rawCouponCode && String(rawCouponCode).trim()) {
+        const couponCheck = await evaluateCouponServerSide(rawCouponCode, itemsSubtotal);
+        if (!couponCheck.valid) {
+            return {
+                couponError: couponCheck.message || 'Invalid coupon code.',
+                couponStatusCode: couponCheck.statusCode || 400
+            };
+        }
+        appliedCouponCode = couponCheck.coupon.code;
+        appliedCouponDiscount = couponCheck.discountAmount;
+        appliedCouponDocId = couponCheck.coupon._id;
+    }
+
+    const discountedItemsSubtotal = Math.max(0, itemsSubtotal - appliedCouponDiscount);
+    const verifiedTotalPrice = discountedItemsSubtotal + verifiedShippingPrice;
 
     return {
         orderItems: verifiedItems,
         shippingPrice: verifiedShippingPrice,
+        couponCode: appliedCouponCode,
+        couponDiscount: appliedCouponDiscount,
+        couponDocId: appliedCouponDocId,
         totalPrice: verifiedTotalPrice
     };
 };
@@ -159,6 +182,7 @@ router.post('/', async (req, res) => {
         shippingPrice,
         paymentMethod,
         totalPrice,
+        couponCode
     } = req.body;
 
     if (!Array.isArray(orderItems) || orderItems.length === 0) {
@@ -167,7 +191,10 @@ router.post('/', async (req, res) => {
     } 
 
     try {
-        const verified = await verifyOrderPricing(orderItems, paymentMethod, shippingPrice);
+        const verified = await verifyOrderPricing(orderItems, paymentMethod, shippingPrice, couponCode);
+        if (verified.couponError) {
+            return res.status(verified.couponStatusCode || 400).json({ message: verified.couponError });
+        }
 
         const order = new Order({
             user: user || null,
@@ -175,10 +202,18 @@ router.post('/', async (req, res) => {
             orderItems: verified.orderItems,
             shippingPrice: verified.shippingPrice,
             paymentMethod,
+            couponCode: verified.couponCode || null,
+            couponDiscount: verified.couponDiscount || 0,
             totalPrice: verified.totalPrice
         });
 
         const createdOrder = await order.save();
+
+        // Increment coupon usage count if a coupon was applied
+        if (verified.couponDocId) {
+            Coupon.updateOne({ _id: verified.couponDocId }, { $inc: { usedCount: 1 } })
+                .catch(err => console.warn('⚠️ Failed to increment coupon usage:', err.message));
+        }
 
         const isOnlinePayment = ['Koko', 'Card Payment'].includes(createdOrder.paymentMethod);
 
@@ -205,8 +240,13 @@ router.post('/', async (req, res) => {
             const customerName = `${createdOrder.customerInfo?.firstName || 'Customer'} ${createdOrder.customerInfo?.lastName || ''}`;
             const orderIdShort = createdOrder._id.toString().slice(-6).toUpperCase();
             
+            let couponLine = (createdOrder.couponCode && Number(createdOrder.couponDiscount || 0) > 0)
+                            ? `*Coupon:* ${createdOrder.couponCode} (-Rs. ${Number(createdOrder.couponDiscount).toLocaleString()})\n`
+                            : '';
+
             let wpMessage = `*🚨 New Order Placed! #${orderIdShort}*\n\n` +
                             `*Customer:* ${customerName}\n` +
+                            couponLine +
                             `*Total:* Rs. ${createdOrder.totalPrice.toLocaleString()}\n` +
                             `*Payment:* ${createdOrder.paymentMethod}\n` +
                             `*Phone:* ${createdOrder.customerInfo?.phone || 'N/A'}\n` +
